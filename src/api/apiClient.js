@@ -1,4 +1,4 @@
-export const API_BASE_URL = import.meta.env.VITE_API_URL || "https://donerick.onrender.com/api";
+export const API_BASE_URL = import.meta.env.VITE_API_URL || "https://dona-eric.onrender.com/api";
 
 // Client-side error messages follow the page language (set on <html lang> by LanguageProvider).
 const fr = () => typeof document !== "undefined" && document.documentElement.lang === "fr";
