@@ -36,7 +36,10 @@ export async function request(endpoint, method = "GET", data = null) {
         throw new Error(errData?.error || msg("Too many attempts. Please wait a few minutes.", "Limite de tentatives atteinte. Veuillez patienter quelques minutes."));
       }
 
-      throw new Error(errData?.error || errData?.message || errData?.detail || msg("Something went wrong.", "Une erreur est survenue."));
+      const apiErr = new Error(errData?.error || errData?.message || errData?.detail || msg("Something went wrong.", "Une erreur est survenue."));
+      apiErr.code = errData?.code;
+      apiErr.status = response.status;
+      throw apiErr;
     }
     return await response.json();
   } catch (err) {

@@ -66,8 +66,9 @@ router.post("/register", async (req, res) => {
       await logEmail(Number(result.lastInsertRowid), data.email, "sent", null);
     } catch (emailErr) {
       emailStatus = "failed";
-      await logEmail(Number(result.lastInsertRowid), data.email, "failed", emailErr.message);
       console.error("❌ Erreur envoi email:", emailErr.message);
+      // never turn a saved registration into a 500 because the log write failed
+      await logEmail(Number(result.lastInsertRowid), data.email, "failed", emailErr.message).catch(() => {});
     }
 
     return res.status(201).json({

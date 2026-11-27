@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
-import { sendToGroq } from "../api/groq";
+import { sendChatMessage } from "../api/chat";
 import { useLanguage } from "../context/LanguageContext";
 import "../styles/ChatWidget.css";
 
@@ -45,7 +45,7 @@ export default function ChatWidget() {
         content: m.greeting ? tx(GREETING) : m.content
       }));
       
-      const reply = await sendToGroq(userMessage, history);
+      const reply = await sendChatMessage(userMessage, history);
       
       setMessages([...newMessages, { role: "assistant", content: reply }]);
     } catch (error) {

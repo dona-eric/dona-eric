@@ -3,20 +3,29 @@ import nodemailer from "nodemailer";
 import { generateEmailHTML, generateEmailText } from "./templates/confirmationEmail.js";
 import { generateAcademyWelcomeHTML, generateAcademyWelcomeText } from "./templates/academyWelcomeEmail.js";
 
-// Nodemailer Gmail SMTP transport fallback
-const nodemailerTransporter = nodemailer.createTransport({
-  service: "gmail",
-  auth: {
-    user: process.env.EMAIL_USER || "dtech.afrik@gmail.com",
-    pass: process.env.EMAIL_PASS || "sirnfknvlmxkmpku",
-  },
-});
+// Credentials come from the environment only — never hard-code them in the repository.
+const SMTP_CONFIGURED = Boolean(process.env.EMAIL_USER && process.env.EMAIL_PASS);
+const BREVO_TIMEOUT_MS = 15_000;
+
+// Gmail SMTP fallback with short timeouts: a blocked SMTP port must not keep an
+// HTTP request hanging for two minutes.
+const nodemailerTransporter = SMTP_CONFIGURED
+  ? nodemailer.createTransport({
+      service: "gmail",
+      auth: { user: process.env.EMAIL_FROM,
+         pass: process.env.EMAIL_PASS 
+        },
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 20_000,
+    })
+  : null;
 
 /**
  * Extraire nom et email depuis "Nom <email@domaine.com>" ou "email@domaine.com"
  */
 function parseEmailSender(senderStr) {
-  const defaultEmail = process.env.EMAIL_USER || "dtech.afrik@gmail.com";
+  const defaultEmail = process.env.EMAIL_FROM;
   if (!senderStr) return { name: "DTech-Africa", email: defaultEmail };
 
   const match = senderStr.match(/^(?:"?([^"]*)"?\s)?<?([^>]+)>?$/);
@@ -61,7 +70,8 @@ export async function sendBrevoEmail({ to, subject, htmlContent, textContent, se
       "Content-Type": "application/json",
       "Accept": "application/json"
     },
-    body: JSON.stringify(payload)
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(BREVO_TIMEOUT_MS),
   });
 
   if (!response.ok) {
@@ -74,13 +84,16 @@ export async function sendBrevoEmail({ to, subject, htmlContent, textContent, se
 
   const result = await response.json();
   console.log(`📧 Email Brevo envoyé avec succès à ${to} (messageId: ${result.messageId})`);
-  return result;
+  return { ...result, provider: "brevo" };
 }
 
 /**
  * Envoie un email via Nodemailer (Gmail SMTP Fallback)
  */
 export async function sendNodemailerEmail({ to, subject, htmlContent, textContent, sender }) {
+  if (!nodemailerTransporter) {
+    throw new Error("SMTP non configuré (EMAIL_USER / EMAIL_PASS manquants).");
+  }
   const mailOptions = {
     from: sender || process.env.EMAIL_FROM || `"MLAcademy" <${process.env.EMAIL_USER || "dtech.afrik@gmail.com"}>`,
     to,
@@ -91,18 +104,28 @@ export async function sendNodemailerEmail({ to, subject, htmlContent, textConten
 
   const info = await nodemailerTransporter.sendMail(mailOptions);
   console.log(`📧 Email SMTP Nodemailer envoyé avec succès à ${to} (messageId: ${info.messageId})`);
-  return info;
+  return { messageId: info.messageId, provider: "smtp" };
 }
 
 /**
  * Système unifié d'envoi d'email avec Fallback automatique sur SMTP Nodemailer
  */
 export async function sendEmail({ to, subject, htmlContent, textContent, sender, recipientName }) {
+  let brevoError;
   try {
     return await sendBrevoEmail({ to, subject, htmlContent, textContent, sender, recipientName });
-  } catch (brevoErr) {
-    console.warn(`⚠️ Brevo indisponible (${brevoErr.message}) -> Repli automatique sur Gmail SMTP...`);
+  } catch (err) {
+    brevoError = err;
+    console.warn(`⚠️ Brevo indisponible (${err.message}) -> Repli automatique sur Gmail SMTP...`);
+  }
+  try {
     return await sendNodemailerEmail({ to, subject, htmlContent, textContent, sender });
+  } catch (smtpErr) {
+    // Surface both causes: the Brevo one is usually the actionable one.
+    const err = new Error(`Brevo: ${brevoError.message} | SMTP: ${smtpErr.message}`);
+    err.brevo = brevoError.message;
+    err.smtp = smtpErr.message;
+    throw err;
   }
 }
 
@@ -113,11 +136,14 @@ export async function verifyTransport() {
   let brevoOk = false;
   let smtpOk = false;
 
-  try {
-    smtpOk = await nodemailerTransporter.verify().then(() => true).catch(() => false);
+  if (nodemailerTransporter) {
+    smtpOk = await nodemailerTransporter.verify().then(() => true).catch((e) => {
+      console.warn("⚠️ Gmail SMTP indisponible:", e.message);
+      return false;
+    });
     if (smtpOk) console.log("✅ Gmail SMTP Transport prêt !");
-  } catch (e) {
-    console.warn("⚠️ Gmail SMTP indisponible:", e.message);
+  } else {
+    console.warn("⚠️ Gmail SMTP non configuré (EMAIL_USER / EMAIL_PASS).");
   }
 
   const apiKey = process.env.BREVO_API_KEY;
@@ -131,13 +157,18 @@ export async function verifyTransport() {
         const data = await response.json();
         console.log(`✅ API Brevo vérifiée — Compte prêt: ${data.email}`);
         brevoOk = true;
+      } else {
+        const errData = await response.json().catch(() => ({}));
+        console.error(`❌ API Brevo refusée (${response.status}): ${errData.message || response.statusText}`);
       }
-    } catch {
-      brevoOk = false;
+    } catch (e) {
+      console.error("❌ API Brevo injoignable:", e.message);
     }
+  } else {
+    console.error("❌ BREVO_API_KEY manquante : aucun email ne partira par Brevo.");
   }
 
-  return smtpOk || brevoOk;
+  return { brevo: brevoOk, smtp: smtpOk, ok: smtpOk || brevoOk };
 }
 
 /**

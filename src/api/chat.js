@@ -10,7 +10,7 @@ import { request } from "./apiClient";
  */
 const isFr = () => typeof document !== "undefined" && document.documentElement.lang === "fr";
 
-export async function sendToGroq(message, history = []) {
+export async function sendChatMessage(message, history = []) {
   try {
     const data = await request("chat", "POST", { message, history });
     return data.reply || (isFr() ? "⚠️ Aucune réponse disponible." : "⚠️ No answer available.");

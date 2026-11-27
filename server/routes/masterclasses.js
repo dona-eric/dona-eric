@@ -1,6 +1,7 @@
 import express from "express";
 import { getMasterclasses, getMasterclassById } from "../services/notionService.js";
 import { countRegistrations } from "../database.js";
+import { generateText, geminiConfigured } from "../services/geminiService.js";
 
 const router = express.Router();
 
@@ -28,43 +29,25 @@ async function getStorytelling(mc) {
   const defaultText = fallbackMap[mc.title] || mc.description || 
     `Une session d'apprentissage intensive dédiée au thème "${mc.title}". Notre communauté s'est largement mobilisée pour explorer ces concepts clés et acquérir des compétences concrètes.<br/><br/>Grâce à des cas pratiques issus de la production, les participants sont désormais parés pour implémenter ces méthodologies de pointe dans leurs projets respectifs.`;
 
-  if (process.env.VITE_GROQ_API_KEY) {
+  if (geminiConfigured()) {
     try {
-      console.log(`🤖 Génération de storytelling avec Groq pour: ${mc.title}...`);
-      const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${process.env.VITE_GROQ_API_KEY}`
-        },
-        body: JSON.stringify({
-          model: "llama-3.1-8b-instant",
-          messages: [
-            {
-              role: "system",
-              content: "Tu es un copywriter expert en technologie pour la marque DTech-Africa. Rédige un court récit d'impact inspirant de exactement deux paragraphes (environ 80-120 mots au total) en français pour illustrer la réussite d'un webinaire ou d'une masterclass portant sur le thème fourni. Le ton doit être professionnel, dynamique et axé sur l'Afrique, l'acquisition de compétences réelles et la communauté. Sépare impérativement les deux paragraphes par la balise HTML <br/><br/>. Ne renvoie que le texte du post, sans guillemets autour."
-            },
-            {
-              role: "user",
-              content: `Titre : "${mc.title}". Thème : "${mc.theme}". Subtitle : "${mc.subtitle}". Nombre d'inscrits : ${mc.registrantsCount || 10}.`
-            }
-          ]
-        })
+      console.log(`🤖 Génération de storytelling avec Gemini pour: ${mc.title}...`);
+      const text = await generateText({
+        maxTokens: 400,
+        system: "Tu es un copywriter expert en technologie pour la marque DTech-Africa. Rédige un court récit d'impact inspirant de exactement deux paragraphes (environ 80-120 mots au total) en français pour illustrer la réussite d'un webinaire ou d'une masterclass portant sur le thème fourni. Le ton doit être professionnel, dynamique et axé sur l'Afrique, l'acquisition de compétences réelles et la communauté. Sépare impérativement les deux paragraphes par la balise HTML <br/><br/>. Ne renvoie que le texte du post, sans guillemets autour.",
+        messages: [
+          {
+            role: "user",
+            content: `Titre : "${mc.title}". Thème : "${mc.theme}". Subtitle : "${mc.subtitle}". Nombre d'inscrits : ${mc.registrantsCount || 10}.`,
+          },
+        ],
       });
-      if (response.ok) {
-        const result = await response.json();
-        const text = result.choices?.[0]?.message?.content?.trim();
-        if (text) {
-          // Remove wrapping quotes if present
-          const cleanText = text.replace(/^"|"$/g, "");
-          storytellingCache[mc.id] = cleanText;
-          return cleanText;
-        }
-      } else {
-        console.error("Erreur réponse Groq:", response.status, await response.text());
-      }
+      // Remove wrapping quotes if present
+      const cleanText = text.replace(/^"|"$/g, "");
+      storytellingCache[mc.id] = cleanText;
+      return cleanText;
     } catch (err) {
-      console.error("Erreur d'appel Groq:", err.message);
+      console.error("Erreur d'appel Gemini:", err.message);
     }
   }
 

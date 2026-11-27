@@ -109,8 +109,8 @@ export default function RegistrationForm({ masterclass, onClose }) {
             background: "rgba(255,201,74,0.1)", border: "1px solid rgba(255,201,74,0.3)",
             color: "#ffc94a", fontSize: "14px", textAlign: "left", lineHeight: "1.5"
           }}>
-            <strong>⚠️ {tr("Email not sent", "Email non envoyé")}</strong><br />
-            {tr("Your registration is saved, but the confirmation email could not be sent. Check your spam folder or contact us at", "Votre inscription est bien enregistrée, mais l'email de confirmation n'a pas pu être envoyé. Vérifiez vos spams ou contactez-nous à")} <strong>dtech.afrik@gmail.com</strong>.
+            <strong>⚠️ {tr("Email delayed", "Email retardé")}</strong><br />
+            {tr("Your registration is saved, but the confirmation email could not be sent right now. We will send it again shortly; if it has not arrived before the event, contact us at", "Votre inscription est bien enregistrée, mais l'email de confirmation n'a pas pu partir pour l'instant. Nous vous le renverrons très vite ; s'il n'est pas arrivé avant l'événement, contactez-nous à")} <strong>dtech.afrik@gmail.com</strong>.
           </div>
         )}
 
@@ -179,6 +179,12 @@ export default function RegistrationForm({ masterclass, onClose }) {
           ))}
           {fieldErrors.prerequisites && <ErrorMsg>{fieldErrors.prerequisites}</ErrorMsg>}
         </div>
+
+        {error && (
+          <div role="alert" style={{ padding: "12px 14px", borderRadius: "10px", background: "rgba(255,93,93,0.1)", border: "1px solid rgba(255,93,93,0.35)", color: "#ff5d5d", fontSize: "14px", fontWeight: 600 }}>
+            {error}
+          </div>
+        )}
 
         <button type="submit" disabled={isLoading || (seats && seats.isFull) || emailStatus === "taken"} 
           style={{ 

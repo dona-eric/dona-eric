@@ -16,7 +16,21 @@ import productsRoutes from "./routes/products.js";
 import customersRoutes from "./routes/customers.js";
 import reviewsRoutes from "./routes/reviews.js";
 import { startReminderScheduler, sendScheduledReminders } from "./reminderScheduler.js";
-import { verifyTransport, sendTestEmail } from "./emailService.js";
+import crypto from "crypto";
+import {
+  verifyTransport,
+  sendTestEmail,
+  sendAcademyConfirmationEmail,
+  sendConfirmationEmail,
+} from "./emailService.js";
+import {
+  getEmailStats,
+  getAcademyRegistrationsWithoutEmail,
+  getRegistrationsWithoutEmail,
+  logAcademyEmail,
+  logEmail,
+} from "./database.js";
+import { getMasterclassById } from "./services/notionService.js";
 
 
 const app = express();
@@ -82,28 +96,129 @@ app.use("/api/reviews", reviewsRoutes);
 app.get("/api/health", (_, res) => res.json({ status: "ok" }));
 
 
-// ── Route de test email (DEBUG)
+// ── Admin authentication ─────────────────────────────────────────
+// Admin routes need ADMIN_TOKEN (Render env var), sent as the `x-admin-token` header
+// or `?token=`. Without ADMIN_TOKEN configured, they are disabled.
+function safeEqual(a, b) {
+  const x = Buffer.from(String(a ?? ""));
+  const y = Buffer.from(String(b ?? ""));
+  return x.length === y.length && crypto.timingSafeEqual(x, y);
+}
+function isAdmin(req) {
+  const expected = process.env.ADMIN_TOKEN;
+  if (!expected) return false;
+  return safeEqual(req.get("x-admin-token") || req.query.token, expected);
+}
+function requireAdmin(req, res, next) {
+  if (!process.env.ADMIN_TOKEN) {
+    return res.status(503).json({ error: "ADMIN_TOKEN non configuré sur le serveur." });
+  }
+  if (!isAdmin(req)) return res.status(401).json({ error: "Non autorisé." });
+  return next();
+}
+
+// ── Route de test email (DEBUG) ──────────────────────────────────
+// Public callers can only test the platform's own mailbox; a custom `to`
+// requires the admin token (otherwise anyone could make the server send email).
 app.get("/api/test-email", async (req, res) => {
-  const to = req.query.to || process.env.EMAIL_USER;
+  const from = process.env.EMAIL_FROM || "";
+  const ownMailbox = process.env.EMAIL_USER || (from.match(/<([^>]+)>/)?.[1] ?? from).trim();
+  const to = isAdmin(req) && req.query.to ? String(req.query.to) : ownMailbox;
+  if (!to) return res.status(500).json({ success: false, error: "EMAIL_USER non configuré." });
   try {
     const info = await sendTestEmail(to);
     return res.json({
       success: true,
-      message: `Email de test envoyé à ${to}`,
+      message: "Email de test envoyé.",
+      provider: info.provider,
       messageId: info.messageId,
     });
   } catch (err) {
     return res.status(500).json({
       success: false,
       error: err.message,
-      hint: "Vérifiez EMAIL_USER",
+      brevo: err.brevo,
+      smtp: err.smtp,
+      hint: "Vérifiez BREVO_API_KEY, l'expéditeur validé dans Brevo (EMAIL_FROM) et les IP autorisées Brevo.",
     });
   }
 });
 
+// ── Admin: état du pipeline email ────────────────────────────────
+app.get("/api/admin/email-status", requireAdmin, async (req, res) => {
+  try {
+    const [transport, stats, pendingAcademy, pendingMc] = await Promise.all([
+      verifyTransport(),
+      getEmailStats(),
+      getAcademyRegistrationsWithoutEmail(),
+      getRegistrationsWithoutEmail(),
+    ]);
+    return res.json({
+      transport,
+      stats,
+      withoutEmail: { academy: pendingAcademy.length, masterclass: pendingMc.length },
+    });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+// ── Admin: renvoyer les emails jamais reçus ──────────────────────
+// POST /api/admin/resend-emails?dry=1 to preview. Masterclass confirmations are only
+// re-sent for events that have not happened yet.
+app.post("/api/admin/resend-emails", requireAdmin, async (req, res) => {
+  const dry = req.query.dry === "1";
+  const report = { academy: { sent: 0, failed: 0, pending: 0 }, masterclass: { sent: 0, failed: 0, pending: 0, skippedPast: 0 } };
+  const pause = () => new Promise((r) => setTimeout(r, 300));
+  try {
+    const academy = await getAcademyRegistrationsWithoutEmail();
+    report.academy.pending = academy.length;
+    if (!dry) {
+      for (const reg of academy) {
+        try {
+          const info = await sendAcademyConfirmationEmail(reg);
+          await logAcademyEmail(Number(reg.id), reg.email, "sent", info?.provider, null);
+          report.academy.sent++;
+        } catch (err) {
+          await logAcademyEmail(Number(reg.id), reg.email, "failed", null, err.message).catch(() => {});
+          report.academy.failed++;
+        }
+        await pause();
+      }
+    }
+
+    const mcRegs = await getRegistrationsWithoutEmail();
+    const cache = new Map();
+    for (const reg of mcRegs) {
+      if (!cache.has(reg.masterclass_id)) cache.set(reg.masterclass_id, await getMasterclassById(reg.masterclass_id));
+      const mc = cache.get(reg.masterclass_id);
+      const upcoming = mc && mc.date && new Date(mc.date.includes("T") ? mc.date : `${mc.date}T23:59:59+01:00`) > new Date();
+      if (!upcoming) { report.masterclass.skippedPast++; continue; }
+      report.masterclass.pending++;
+      if (dry) continue;
+      try {
+        await sendConfirmationEmail(reg, mc);
+        await logEmail(Number(reg.id), reg.email, "sent", null);
+        report.masterclass.sent++;
+      } catch (err) {
+        await logEmail(Number(reg.id), reg.email, "failed", err.message).catch(() => {});
+        report.masterclass.failed++;
+      }
+      await pause();
+    }
+    return res.json({ dry, report });
+  } catch (err) {
+    return res.status(500).json({ error: err.message, report });
+  }
+});
+
 // ── Route de déclenchement de rappels (pour cron externe) ───────
+// If CRON_SECRET is set, the caller must send it (`x-cron-secret` header or `?secret=`).
 const VALID_REMINDER_TYPES = ["morning", "five_minutes", "started"];
 app.get("/api/send-reminders/:type", async (req, res) => {
+  if (process.env.CRON_SECRET && !safeEqual(req.get("x-cron-secret") || req.query.secret, process.env.CRON_SECRET)) {
+    return res.status(401).json({ error: "Non autorisé." });
+  }
   const { type } = req.params;
   if (!VALID_REMINDER_TYPES.includes(type)) {
     return res.status(400).json({

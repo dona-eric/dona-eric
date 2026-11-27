@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { academyContent } from "../config/academy.config";
 import { useLanguage } from "../context/LanguageContext";
 import { AcademyService } from "../services/academyService";
 import "../styles/Academy.css";
+import "../styles/AcademyPolish.css";
 
 export default function Bootcamp() {
   const { lang, tr } = useLanguage();
@@ -12,6 +14,16 @@ export default function Bootcamp() {
     TARGET_AUDIENCE, SKILLS_OUTCOME, VALUES, FAQ, INSTRUCTOR, COMMUNITY,
   } = academyContent(lang);
   const [preRegCount, setPreRegCount] = useState(0);
+  const { hash } = useLocation();
+
+  // Deep link (e.g. /academy/bootcamp#inscription): wait for the page transition, then scroll.
+  useEffect(() => {
+    if (!hash) return;
+    const id = setTimeout(() => {
+      document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 900);
+    return () => clearTimeout(id);
+  }, [hash]);
 
   useEffect(() => {
     AcademyService.getCount()
@@ -196,6 +208,7 @@ export default function Bootcamp() {
                   ))}
                 </div>
 
+                <div className="academy-level-body">
                 {/* Outcomes */}
                 <div style={{ marginBottom: "16px" }}>
                   <div style={{ fontSize: "13px", color: "var(--q-ink-3)", marginBottom: "8px", fontWeight: "600", textTransform: "uppercase" }}>{tr("You will be able to:", "Vous serez capable de :")}</div>
@@ -217,6 +230,7 @@ export default function Bootcamp() {
                     </ul>
                   </div>
                 )}
+                </div>
               </div>
             </div>
           ))}
@@ -289,7 +303,7 @@ export default function Bootcamp() {
         <p className="academy-section-desc">
           {tr("A certificate at the end of each module. A final certification once the project is validated.", "Un certificat à la fin de chaque module. Une certification finale après validation du projet.")}
         </p>
-        <div className="academy-deliverables-grid">
+        <div className="academy-deliverables-grid is-certs">
           {TRACKS.filter((t) => t.certification).map((t) => (
             <div key={t.id} className="academy-deliverable-card">
               <div className="academy-deliverable-icon">📜</div>
@@ -441,6 +455,7 @@ function RegistrationForm({ onSuccess }) {
   });
   const [status, setStatus] = useState("idle"); // idle | loading | success | error
   const [error, setError] = useState("");
+  const [emailSent, setEmailSent] = useState(null); // true | false | null (unknown)
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -464,11 +479,21 @@ function RegistrationForm({ onSuccess }) {
 
     setStatus("loading");
     try {
-      await AcademyService.register(form);
+      const res = await AcademyService.register(form);
+      setEmailSent(typeof res?.emailSent === "boolean" ? res.emailSent : null);
       setStatus("success");
       if (onSuccess) onSuccess();
     } catch (err) {
-      setError(err.message || tr("Something went wrong. Please try again.", "Une erreur est survenue. Réessayez."));
+      const byCode = {
+        DUPLICATE_EMAIL: tr("This email is already pre-registered.", "Cette adresse email est déjà pré-inscrite."),
+        TOO_MANY_REQUESTS: tr("Too many attempts. Please try again in a few minutes.", "Trop de tentatives. Réessayez dans quelques minutes."),
+      };
+      setError(
+        byCode[err.code] ||
+          (err.status === 400 ? tr("Some fields are invalid. Please check the form.", "Certains champs sont invalides. Vérifiez le formulaire.") : null) ||
+          err.message ||
+          tr("Something went wrong. Please try again.", "Une erreur est survenue. Réessayez.")
+      );
       setStatus("error");
     }
   };
@@ -479,10 +504,23 @@ function RegistrationForm({ onSuccess }) {
         <div className="academy-form-success">
           <div className="academy-form-success-icon">🎉</div>
           <h3>{tr("Pre-registration confirmed!", "Pré-inscription confirmée !")}</h3>
-          <p>
-            {tr("A welcome email has been sent to", "Un email de bienvenue a été envoyé à")} <strong style={{ color: "#b6a8ff" }}>{form.email}</strong>.<br />
-            {tr("We will contact you as soon as registration officially opens.", "Nous vous contacterons dès l'ouverture officielle des inscriptions.")}
-          </p>
+          {emailSent === false ? (
+            <p>
+              {tr("Your seat is saved for", "Votre place est bien enregistrée pour")} <strong className="academy-form-email">{form.email}</strong>.<br />
+              {tr(
+                "The welcome email could not be sent right now: we will send it again shortly. Nothing else to do on your side.",
+                "L'email de bienvenue n'a pas pu partir pour l'instant : nous vous le renverrons très vite. Rien d'autre à faire de votre côté."
+              )}
+            </p>
+          ) : (
+            <p>
+              {tr("A welcome email has been sent to", "Un email de bienvenue a été envoyé à")} <strong className="academy-form-email">{form.email}</strong>.<br />
+              {tr(
+                "Check your spam folder if it is not in your inbox within a few minutes. We will contact you as soon as registration officially opens.",
+                "Vérifiez vos spams s'il n'arrive pas d'ici quelques minutes. Nous vous contacterons dès l'ouverture officielle des inscriptions."
+              )}
+            </p>
+          )}
         </div>
       </div>
     );

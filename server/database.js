@@ -45,6 +45,15 @@ export async function initDatabase() {
       registered_at  DATETIME DEFAULT CURRENT_TIMESTAMP,
       ip_address     TEXT
     );
+    CREATE TABLE IF NOT EXISTS academy_email_logs (
+      id          INTEGER PRIMARY KEY AUTOINCREMENT,
+      academy_id  INTEGER REFERENCES academy_registrations(id),
+      email       TEXT    NOT NULL,
+      status      TEXT    NOT NULL,
+      provider    TEXT    DEFAULT NULL,
+      error       TEXT    DEFAULT NULL,
+      sent_at     DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
     CREATE TABLE IF NOT EXISTS reviews (
       id            INTEGER PRIMARY KEY AUTOINCREMENT,
       name          TEXT    NOT NULL,
@@ -130,6 +139,48 @@ export async function countAcademyRegistrations() {
     args: [],
   });
   return Number(result.rows[0].count);
+}
+
+export async function logAcademyEmail(academyId, email, status, provider, error) {
+  return db.execute({
+    sql:  "INSERT INTO academy_email_logs (academy_id, email, status, provider, error) VALUES (?, ?, ?, ?, ?)",
+    args: [academyId, email, status, provider ?? null, error ?? null],
+  });
+}
+
+/** Academy pre-registrations that never received a welcome email successfully. */
+export async function getAcademyRegistrationsWithoutEmail() {
+  const result = await db.execute({
+    sql: `SELECT a.* FROM academy_registrations a
+          WHERE NOT EXISTS (
+            SELECT 1 FROM academy_email_logs l WHERE l.academy_id = a.id AND l.status = 'sent'
+          )
+          ORDER BY a.id`,
+    args: [],
+  });
+  return result.rows;
+}
+
+/** Masterclass registrations whose confirmation email never succeeded. */
+export async function getRegistrationsWithoutEmail() {
+  const result = await db.execute({
+    sql: `SELECT r.* FROM registrations r
+          WHERE NOT EXISTS (
+            SELECT 1 FROM email_logs l WHERE l.reg_id = r.id AND l.status = 'sent'
+          )
+          ORDER BY r.id`,
+    args: [],
+  });
+  return result.rows;
+}
+
+export async function getEmailStats() {
+  const [mc, ac] = await Promise.all([
+    db.execute("SELECT status, COUNT(*) AS n FROM email_logs GROUP BY status"),
+    db.execute("SELECT status, COUNT(*) AS n FROM academy_email_logs GROUP BY status"),
+  ]);
+  const toObj = (rows) => Object.fromEntries(rows.map((r) => [r.status, Number(r.n)]));
+  return { masterclass: toObj(mc.rows), academy: toObj(ac.rows) };
 }
 
 // ── Reviews helpers ──

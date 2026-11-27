@@ -309,7 +309,7 @@ const CONTENT = {
   COMMUNITY: [
     { icon: "💬", name: "Discord", desc: L("Real-time help and discussion", "Entraide et discussions en temps réel"), url: "#" },
     { icon: "🐙", name: "GitHub", desc: L("Open-source projects and code reviews", "Projets open-source et code reviews"), url: "https://github.com/dona-eric" },
-    { icon: "📺", name: "YouTube", desc: L("Courses, tutorials and replays", "Cours, tutoriels et replays"), url: "https://www.youtube.com/@mlacademy" },
+    { icon: "📺", name: "YouTube", desc: L("Courses, tutorials and replays", "Cours, tutoriels et replays"), url: "https://www.youtube.com/@mlacademie" },
     { icon: "💼", name: "LinkedIn", desc: L("Professional network and opportunities", "Réseau professionnel et opportunités"), url: "https://linkedin.com/in/dona-erick" },
   ],
 

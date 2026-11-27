@@ -1,11 +1,13 @@
 import { useState, useEffect, useCallback } from "react";
 import { MasterclassService } from "../services/masterclassService";
+import { useLanguage } from "../context/LanguageContext";
 
 /**
  * Hook principal pour la gestion des inscriptions
  * @param {string} masterclassId - ID du masterclass concerné
  */
 export function useRegistration(masterclassId) {
+  const { tr } = useLanguage();
   const [status, setStatus]         = useState("idle");   // idle | loading | success | error
   const [error, setError]           = useState(null);
   const [successData, setSuccess]   = useState(null);
@@ -45,20 +47,22 @@ export function useRegistration(masterclassId) {
       return true;
 
     } catch (err) {
-      const errMessage = err.message || "";
-      // Codes d'erreur spécifiques
-      if (errMessage.includes("DUPLICATE_EMAIL")) {
-        setError("Vous êtes déjà inscrit(e) avec cet email !");
-      } else if (errMessage.includes("REGISTRATIONS_CLOSED")) {
-        setError("Les inscriptions sont closes pour cet événement.");
-      } else if (errMessage.includes("NO_SEATS")) {
-        setError("Toutes les places sont prises. Désolé !");
-      } else {
-        setError(errMessage || "Impossible de contacter le serveur. Vérifiez votre connexion.");
-      }
+      // Server error codes (see apiClient) → localised messages
+      const byCode = {
+        DUPLICATE_EMAIL: tr("You are already registered with this email.", "Vous êtes déjà inscrit(e) avec cet email !"),
+        REGISTRATIONS_CLOSED: tr("Registration is closed for this event.", "Les inscriptions sont closes pour cet événement."),
+        NO_SEATS: tr("All seats are taken. Sorry!", "Toutes les places sont prises. Désolé !"),
+        TOO_MANY_REQUESTS: tr("Too many attempts. Please try again in a few minutes.", "Trop de tentatives. Réessayez dans quelques minutes."),
+      };
+      setError(
+        byCode[err.code] ||
+          err.message ||
+          tr("Could not reach the server. Check your connection.", "Impossible de contacter le serveur. Vérifiez votre connexion.")
+      );
       setStatus("error");
       return false;
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [masterclassId]);
 
   const reset = useCallback(() => {

@@ -4,6 +4,7 @@ import {
   insertAcademyRegistration,
   checkAcademyDuplicate,
   countAcademyRegistrations,
+  logAcademyEmail,
 } from "../database.js";
 import { sendAcademyConfirmationEmail } from "../emailService.js";
 
@@ -35,18 +36,24 @@ router.post("/register", async (req, res) => {
     }
 
     // Insert registration
-    await insertAcademyRegistration({
+    const inserted = await insertAcademyRegistration({
       ...data,
       ip_address: req.ip || req.headers["x-forwarded-for"] || null,
     });
+    const academyId = Number(inserted.lastInsertRowid);
 
-    // Send welcome email (non-blocking)
-    sendAcademyConfirmationEmail(data)
-      .then(() => console.log(`📧 Email MLAcademy envoyé à ${data.email}`))
-      .catch((emailErr) => {
-        console.error("❌ Erreur envoi email MLAcademy:", emailErr.message);
-        import("fs").then(fs => fs.writeFileSync("email_error.log", emailErr.stack || emailErr.message));
-      });
+    // Send the welcome email and record the outcome, so the visitor is told the truth
+    // and failed sends can be retried later (POST /api/admin/resend-emails).
+    let emailSent = false;
+    try {
+      const info = await sendAcademyConfirmationEmail(data);
+      emailSent = true;
+      await logAcademyEmail(academyId, data.email, "sent", info?.provider, null);
+      console.log(`📧 Email MLAcademy envoyé à ${data.email} via ${info?.provider}`);
+    } catch (emailErr) {
+      console.error("❌ Erreur envoi email MLAcademy:", emailErr.message);
+      await logAcademyEmail(academyId, data.email, "failed", null, emailErr.message).catch(() => {});
+    }
 
     const count = await countAcademyRegistrations();
     const fullName = `${data.first_name} ${data.last_name}`;
@@ -54,6 +61,7 @@ router.post("/register", async (req, res) => {
     return res.status(201).json({
       success: true,
       message: "Pré-inscription enregistrée avec succès !",
+      emailSent,
       data: {
         name: fullName,
         email: data.email,

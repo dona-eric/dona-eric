@@ -3,7 +3,7 @@ import cron from "node-cron";
 import { getRegistrantsByMasterclass } from "./database.js";
 import { getMasterclasses } from "./services/notionService.js";
 import { generateReminderHTML, generateReminderText } from "./templates/reminderEmail.js";
-import { sendBrevoEmail } from "./emailService.js";
+import { sendEmail } from "./emailService.js";
 
 /** Vérifie si un masterclass a lieu aujourd'hui **/
 function isToday(dateStr) {
@@ -40,7 +40,7 @@ async function sendReminderEmail(registrant, masterclass, reminderType) {
   const subject = getSubject(typeLabel, title, reminderType);
   const fullName = `${first_name || ''} ${last_name || ''}`.trim();
 
-  await sendBrevoEmail({
+  await sendEmail({
     to: email,
     recipientName: fullName || email.split("@")[0],
     sender: process.env.EMAIL_FROM || `"Rappel" <${process.env.EMAIL_USER}>`,

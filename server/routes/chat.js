@@ -1,10 +1,8 @@
 import "../env.js";
 import { Router } from "express";
-import Groq from "groq-sdk";
+import { generateText, geminiConfigured } from "../services/geminiService.js";
 
 const router = Router();
-
-const client = new Groq({ apiKey: process.env.GROQ_API_KEY});
 
 const SYSTEM_PROMPT = `You are an AI assistant integrated into the personal portfolio of Dona Eric KOULODJI. 
 Your goal is to ONLY provide accurate, verified information about Eric, his career, and his professional profile. You must NEVER invent information.
@@ -47,22 +45,24 @@ router.post("/", async (req, res) => {
     return res.status(400).json({ error: "Message trop long (max 2000 caractères)." });
   }
 
+  if (!geminiConfigured()) {
+    return res.status(503).json({ error: "Assistant IA indisponible (GEMINI_API_KEY non configurée)." });
+  }
+
+  const safeHistory = Array.isArray(history)
+    ? history.slice(-10).filter((m) => m && typeof m.content === "string" && ["user", "assistant"].includes(m.role))
+    : [];
+
   try {
-    const response = await client.chat.completions.create({
-      model: "llama-3.3-70b-versatile",
-      messages: [
-        { role: "system", content: SYSTEM_PROMPT },
-        ...history.slice(-10), // Keep last 10 messages for context
-        { role: "user", content: message },
-      ],
-      max_tokens: 500,
+    const reply = await generateText({
+      system: SYSTEM_PROMPT,
+      messages: [...safeHistory, { role: "user", content: message }],
+      maxTokens: 500,
       temperature: 0.7,
     });
-
-    const reply = response.choices[0]?.message?.content;
     return res.json({ reply });
   } catch (err) {
-    console.error("❌ Groq API error:", err.message);
+    console.error("❌ Gemini API error:", err.message);
     return res.status(500).json({ error: "Erreur du service IA. Réessayez plus tard." });
   }
 });
