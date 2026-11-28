@@ -2,6 +2,8 @@ import "./env.js";
 import nodemailer from "nodemailer";
 import { generateEmailHTML, generateEmailText } from "./templates/confirmationEmail.js";
 import { generateAcademyWelcomeHTML, generateAcademyWelcomeText } from "./templates/academyWelcomeEmail.js";
+import { academyMeetInviteSubject, generateMeetInviteHTML, generateMeetInviteText } from "./templates/academyMeetInvite.js";
+import { academySeatSubject, generateSeatConfirmationHTML, generateSeatConfirmationText } from "./templates/academySeatConfirmation.js";
 
 // Credentials come from the environment only — never hard-code them in the repository.
 const SMTP_CONFIGURED = Boolean(process.env.EMAIL_USER && process.env.EMAIL_PASS);
@@ -41,7 +43,7 @@ function parseEmailSender(senderStr) {
 /**
  * Envoie un email transactionnel via l'API REST de Brevo
  */
-export async function sendBrevoEmail({ to, subject, htmlContent, textContent, sender, recipientName }) {
+export async function sendBrevoEmail({ to, subject, htmlContent, textContent, sender, recipientName, attachment }) {
   const apiKey = process.env.BREVO_API_KEY;
 
   if (!apiKey) {
@@ -60,7 +62,9 @@ export async function sendBrevoEmail({ to, subject, htmlContent, textContent, se
     ],
     subject,
     htmlContent,
-    textContent: textContent || undefined
+    textContent: textContent || undefined,
+    // [{ name, content (base64) }] — e.g. a .ics calendar invitation
+    ...(attachment?.length ? { attachment } : {}),
   };
 
   const response = await fetch("https://api.brevo.com/v3/smtp/email", {
@@ -202,7 +206,33 @@ export async function sendAcademyConfirmationEmail(registration) {
     sender: process.env.EMAIL_FROM || `"MLAcademy" <${process.env.EMAIL_USER}>`,
     subject: "🎓 Bienvenue chez MLAcademy — Pré-inscription & Modalités de Formation",
     htmlContent: generateAcademyWelcomeHTML({ fullName, data: registration }),
-    textContent: generateAcademyWelcomeText({ fullName })
+    textContent: generateAcademyWelcomeText({ fullName, data: registration })
+  });
+}
+
+/** Email 2/3 — invitation à l'entretien de profil (slots: config/academy.js → upcomingSlots) */
+export async function sendAcademyMeetInvite(registration, slots) {
+  const fullName = `${registration.first_name} ${registration.last_name}`;
+  return sendEmail({
+    to: registration.email,
+    recipientName: fullName,
+    sender: process.env.EMAIL_FROM || `"MLAcademy" <${process.env.EMAIL_USER}>`,
+    subject: academyMeetInviteSubject(),
+    htmlContent: generateMeetInviteHTML({ fullName, slots }),
+    textContent: generateMeetInviteText({ fullName, slots }),
+  });
+}
+
+/** Email 3/3 — confirmation de place (après l'entretien) */
+export async function sendAcademySeatConfirmation(registration, opts = {}) {
+  const fullName = `${registration.first_name} ${registration.last_name}`;
+  return sendEmail({
+    to: registration.email,
+    recipientName: fullName,
+    sender: process.env.EMAIL_FROM || `"MLAcademy" <${process.env.EMAIL_USER}>`,
+    subject: academySeatSubject(),
+    htmlContent: generateSeatConfirmationHTML({ fullName, opts }),
+    textContent: generateSeatConfirmationText({ fullName, opts }),
   });
 }
 

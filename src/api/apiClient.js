@@ -4,11 +4,12 @@ export const API_BASE_URL = import.meta.env.VITE_API_URL || "https://dona-eric.o
 const fr = () => typeof document !== "undefined" && document.documentElement.lang === "fr";
 const msg = (en, frText) => (fr() ? frText : en);
 
-export async function request(endpoint, method = "GET", data = null) {
+export async function request(endpoint, method = "GET", data = null, extraHeaders = {}) {
   const config = {
     method,
     headers: {
       "Content-Type": "application/json",
+      ...extraHeaders,
     },
   };
 

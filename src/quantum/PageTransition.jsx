@@ -17,6 +17,7 @@ const ROUTE_LABELS = {
   "/blog": "Blog",
   "/academy": "MLAcademy",
   "/academy/bootcamp": "Bootcamp",
+  "/admin": "Admin",
 };
 
 function routeLabel(path, tx) {

@@ -24,6 +24,7 @@ const pages = {
   Skills: () => import("./pages/Skills"),
   Projects: () => import("./pages/Projects"),
   Contact: () => import("./pages/Contact"),
+  Admin: () => import("./pages/Admin"),
   Blog: () => import("./pages/Blog"),
   MasterclassDetails: () => import("./pages/MasterclassDetails"),
   NotFound: () => import("./pages/NotFound"),
@@ -36,6 +37,7 @@ const About = lazy(pages.About);
 const Skills = lazy(pages.Skills);
 const Projects = lazy(pages.Projects);
 const Contact = lazy(pages.Contact);
+const Admin = lazy(pages.Admin);
 const Blog = lazy(pages.Blog);
 const MasterclassDetails = lazy(pages.MasterclassDetails);
 const NotFound = lazy(pages.NotFound);
@@ -48,6 +50,7 @@ const ROUTES = [
   { path: "/skills", el: <Skills /> },
   { path: "/about", el: <About /> },
   { path: "/contact", el: <Contact /> },
+  { path: "/admin", el: <Admin /> },
   { path: "/blog", el: <Blog /> },
   { path: "/masterclass/:id", el: <MasterclassDetails /> },
   { path: "/academy", el: <Academy /> },

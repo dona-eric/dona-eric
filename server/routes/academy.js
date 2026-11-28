@@ -6,7 +6,8 @@ import {
   countAcademyRegistrations,
   logAcademyEmail,
 } from "../database.js";
-import { sendAcademyConfirmationEmail } from "../emailService.js";
+import { sendAcademyConfirmationEmail, sendAcademyMeetInvite } from "../emailService.js";
+import { registrationOpen, upcomingSlots } from "../config/academy.js";
 
 const router = Router();
 
@@ -25,6 +26,13 @@ const academySchema = z.object({
 router.post("/register", async (req, res) => {
   try {
     const data = academySchema.parse(req.body);
+
+    if (!registrationOpen()) {
+      return res.status(403).json({
+        error: "Les pré-inscriptions pour cette cohorte sont closes.",
+        code: "REGISTRATIONS_CLOSED",
+      });
+    }
 
     // Check for duplicate email
     const existing = await checkAcademyDuplicate(data.email);
@@ -55,6 +63,25 @@ router.post("/register", async (req, res) => {
       await logAcademyEmail(academyId, data.email, "failed", null, emailErr.message).catch(() => {});
     }
 
+    // Email 2/3 — profile interview invitation, right after the welcome email.
+    // No upcoming slot (or no Meet link configured) → marked pending, sent later by the admin catch-up.
+    let inviteSent = false;
+    if (emailSent) {
+      const slots = upcomingSlots();
+      if (slots.length === 0) {
+        await logAcademyEmail(academyId, data.email, "meet_invite_pending", null, "Aucun créneau à venir avec lien Meet").catch(() => {});
+      } else {
+        try {
+          const info = await sendAcademyMeetInvite(data, slots);
+          inviteSent = true;
+          await logAcademyEmail(academyId, data.email, "meet_invite_sent", info?.provider, slots.map((s) => s.id).join(","));
+        } catch (err) {
+          console.error("❌ Erreur invitation entretien:", err.message);
+          await logAcademyEmail(academyId, data.email, "meet_invite_failed", null, err.message).catch(() => {});
+        }
+      }
+    }
+
     const count = await countAcademyRegistrations();
     const fullName = `${data.first_name} ${data.last_name}`;
 
@@ -62,6 +89,7 @@ router.post("/register", async (req, res) => {
       success: true,
       message: "Pré-inscription enregistrée avec succès !",
       emailSent,
+      inviteSent,
       data: {
         name: fullName,
         email: data.email,

@@ -22,13 +22,18 @@ import {
   sendTestEmail,
   sendAcademyConfirmationEmail,
   sendConfirmationEmail,
+  sendAcademyMeetInvite,
+  sendAcademySeatConfirmation,
 } from "./emailService.js";
+import { upcomingSlots, COHORT } from "./config/academy.js";
 import {
   getEmailStats,
   getAcademyRegistrationsWithoutEmail,
   getRegistrationsWithoutEmail,
   logAcademyEmail,
   logEmail,
+  getAcademyPipeline,
+  getAcademyRegistrationById,
 } from "./database.js";
 import { getMasterclassById } from "./services/notionService.js";
 
@@ -84,6 +89,15 @@ app.use("/api/register", registrationLimiter);
 app.use("/api/academy/register", registrationLimiter);
 app.use("/api/reviews", reviewsLimiter);
 app.use("/api/chat", chatLimiter);
+
+// Admin: rate-limited (the token is long and random, this only blunts brute force)
+app.use("/api/admin", rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Trop de requêtes admin. Réessayez plus tard.", code: "TOO_MANY_REQUESTS" },
+}));
 
 app.use("/api", registrationRoutes);
 app.use("/api/masterclasses", masterclassesRoutes);
@@ -209,6 +223,78 @@ app.post("/api/admin/resend-emails", requireAdmin, async (req, res) => {
     return res.json({ dry, report });
   } catch (err) {
     return res.status(500).json({ error: err.message, report });
+  }
+});
+
+// ── Admin MLAcademy : pipeline des 3 emails ─────────────────────
+// GET  /api/admin/academy/registrations          → chaque inscrit + statut bienvenue / invitation / place
+// POST /api/admin/academy/send-invites[?dry=1]   → invitations aux inscrits qui n'en ont pas encore reçu
+// POST /api/admin/academy/:id/confirm-seat       → email de confirmation de place
+//      body (optionnel) : { "paymentInstructions": "...", "discount": "30 %" } ; ?force=1 pour renvoyer
+app.get("/api/admin/academy/registrations", requireAdmin, async (req, res) => {
+  try {
+    const rows = await getAcademyPipeline();
+    return res.json({
+      cohort: { name: COHORT.name, seats: COHORT.seats, deadline: COHORT.registrationDeadline, start: COHORT.startDate },
+      upcomingSlots: upcomingSlots().map((s) => ({ id: s.id, label: s.label, time: s.time })),
+      count: rows.length,
+      registrations: rows,
+    });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+app.post("/api/admin/academy/send-invites", requireAdmin, async (req, res) => {
+  const dry = req.query.dry === "1";
+  const slots = upcomingSlots();
+  if (!slots.length) {
+    return res.status(400).json({ error: "Aucun créneau à venir avec un lien Meet (config/academy.js, ACADEMY_MEET_URL)." });
+  }
+  try {
+    const targets = (await getAcademyPipeline()).filter((r) => r.welcome === "sent" && r.invite !== "meet_invite_sent");
+    const report = { dry, slots: slots.map((s) => `${s.label} ${s.time}`), pending: targets.length, sent: 0, failed: 0 };
+    if (!dry) {
+      for (const r of targets) {
+        try {
+          const info = await sendAcademyMeetInvite(r, slots);
+          await logAcademyEmail(Number(r.id), r.email, "meet_invite_sent", info?.provider, slots.map((s) => s.id).join(","));
+          report.sent++;
+        } catch (err) {
+          await logAcademyEmail(Number(r.id), r.email, "meet_invite_failed", null, err.message).catch(() => {});
+          report.failed++;
+        }
+        await new Promise((r2) => setTimeout(r2, 300));
+      }
+    }
+    return res.json(report);
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+app.post("/api/admin/academy/:id/confirm-seat", requireAdmin, async (req, res) => {
+  try {
+    const reg = await getAcademyRegistrationById(Number(req.params.id));
+    if (!reg) return res.status(404).json({ error: "Inscrit introuvable." });
+    const pipeline = (await getAcademyPipeline()).find((r) => Number(r.id) === Number(reg.id));
+    if (pipeline?.seat === "seat_sent" && req.query.force !== "1") {
+      return res.status(409).json({ error: "Confirmation déjà envoyée (ajoutez ?force=1 pour renvoyer)." });
+    }
+    const opts = {
+      paymentInstructions: typeof req.body?.paymentInstructions === "string" ? req.body.paymentInstructions.slice(0, 1500) : undefined,
+      discount: typeof req.body?.discount === "string" ? req.body.discount.slice(0, 40) : undefined,
+    };
+    try {
+      const info = await sendAcademySeatConfirmation(reg, opts);
+      await logAcademyEmail(Number(reg.id), reg.email, "seat_sent", info?.provider, null);
+      return res.json({ success: true, to: reg.email, provider: info?.provider, messageId: info?.messageId });
+    } catch (err) {
+      await logAcademyEmail(Number(reg.id), reg.email, "seat_failed", null, err.message).catch(() => {});
+      return res.status(502).json({ success: false, error: err.message });
+    }
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
   }
 });
 

@@ -420,7 +420,7 @@ export default function Bootcamp() {
           <span className="academy-section-label">// register.now()</span>
           <h2 className="academy-section-title">{tr("Pre-registration", "Pré-inscription")} — {ACADEMY.cohort.name}</h2>
           <p className="academy-section-desc" style={{ margin: "0 auto" }}>
-            {tr("Book your seat now. No payment required at this stage.", "Réservez votre place dès maintenant. Aucun paiement requis à ce stade.")}
+            {tr("Open until 20 December 2026 · cohort starts 6 January 2027. No payment required at this stage.", "Ouvertes jusqu'au 20 décembre 2026 · démarrage le 6 janvier 2027. Aucun paiement requis à ce stade.")}
           </p>
         </div>
         <RegistrationForm onSuccess={() => setPreRegCount((c) => c + 1)} />
@@ -487,6 +487,7 @@ function RegistrationForm({ onSuccess }) {
       const byCode = {
         DUPLICATE_EMAIL: tr("This email is already pre-registered.", "Cette adresse email est déjà pré-inscrite."),
         TOO_MANY_REQUESTS: tr("Too many attempts. Please try again in a few minutes.", "Trop de tentatives. Réessayez dans quelques minutes."),
+        REGISTRATIONS_CLOSED: tr("Pre-registration for this cohort is closed.", "Les pré-inscriptions pour cette cohorte sont closes."),
       };
       setError(
         byCode[err.code] ||
@@ -516,8 +517,8 @@ function RegistrationForm({ onSuccess }) {
             <p>
               {tr("A welcome email has been sent to", "Un email de bienvenue a été envoyé à")} <strong className="academy-form-email">{form.email}</strong>.<br />
               {tr(
-                "Check your spam folder if it is not in your inbox within a few minutes. We will contact you as soon as registration officially opens.",
-                "Vérifiez vos spams s'il n'arrive pas d'ici quelques minutes. Nous vous contacterons dès l'ouverture officielle des inscriptions."
+                "Check your spam folder if it is not in your inbox within a few minutes. Next step: an invitation to a short profile interview by video call. The cohort starts on 6 January 2027.",
+                "Vérifiez vos spams s'il n'arrive pas d'ici quelques minutes. Prochaine étape : une invitation à un court entretien de profil en visio. La cohorte démarre le 6 janvier 2027."
               )}
             </p>
           )}

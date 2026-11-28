@@ -1,17 +1,9 @@
 import React, { useState, useEffect } from "react";
 import { useLanguage } from "../context/LanguageContext";
 
-// Target date set to 1 month and 1 week (37 days) from launch date (2026-07-27)
-const TARGET_DATE = (() => {
-  const now = new Date();
-  const year = now.getFullYear();
-  const candidates = [
-    new Date(year, 0, 15, 23, 59, 59),
-    new Date(year, 6, 15, 23, 59, 59),
-    new Date(year + 1, 0, 15, 23, 59, 59),
-  ];
-  return (candidates.find((d) => d > now) || candidates[2]).getTime();
-})();
+// Pre-registration deadline for the current cohort (Cotonou time). Keep in sync with server/config/academy.js.
+export const REGISTRATION_DEADLINE = new Date("2026-12-20T23:59:59+01:00").getTime();
+const TARGET_DATE = REGISTRATION_DEADLINE;
 
 export function useCountdown(targetTimestamp = TARGET_DATE) {
   const [timeLeft, setTimeLeft] = useState(() => calculateTimeLeft(targetTimestamp));

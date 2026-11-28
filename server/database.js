@@ -174,6 +174,22 @@ export async function getRegistrationsWithoutEmail() {
   return result.rows;
 }
 
+export async function getAcademyRegistrationById(id) {
+  const result = await db.execute({ sql: "SELECT * FROM academy_registrations WHERE id = ?", args: [id] });
+  return result.rows[0] ?? null;
+}
+
+/** Every academy registration with the latest status of each of the 3 emails. */
+export async function getAcademyPipeline() {
+  const result = await db.execute(`
+    SELECT a.id, a.first_name, a.last_name, a.email, a.country, a.profession, a.current_level, a.objective, a.motivation, a.registered_at,
+      (SELECT status FROM academy_email_logs l WHERE l.academy_id = a.id AND l.status IN ('sent','failed') ORDER BY l.id DESC LIMIT 1) AS welcome,
+      (SELECT status FROM academy_email_logs l WHERE l.academy_id = a.id AND l.status LIKE 'meet_invite_%' ORDER BY l.id DESC LIMIT 1) AS invite,
+      (SELECT status FROM academy_email_logs l WHERE l.academy_id = a.id AND l.status LIKE 'seat_%' ORDER BY l.id DESC LIMIT 1) AS seat
+    FROM academy_registrations a ORDER BY a.id`);
+  return result.rows;
+}
+
 export async function getEmailStats() {
   const [mc, ac] = await Promise.all([
     db.execute("SELECT status, COUNT(*) AS n FROM email_logs GROUP BY status"),

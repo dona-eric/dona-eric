@@ -6,8 +6,7 @@
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
-    "dev": "nodemon index.js",
-    "export": "node scripts/export.js"
+    "dev": "nodemon index.js"
   },
   "dependencies": {
     "@libsql/client": "^0.17.3",

@@ -1,7 +1,22 @@
+import { COHORT, formatDay } from "../config/academy.js";
+
+const esc = (v) =>
+  String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+/** Registration date if the email goes out more than 2 days later (incident catch-up), else null. */
+function lateSince(data) {
+  if (!data?.registered_at) return null;
+  const d = new Date(String(data.registered_at).replace(" ", "T") + "Z");
+  if (Number.isNaN(d.getTime()) || Date.now() - d.getTime() < 2 * 86400000) return null;
+  return d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Porto-Novo" });
+}
+
 export function generateAcademyWelcomeHTML({ fullName = "Futur Expert", data = {} }) {
-  const profession = data?.profession || "";
-  const country = data?.country || "";
-  const level = data?.current_level || "";
+  const profession = esc(data?.profession);
+  const country = esc(data?.country);
+  const level = esc(data?.current_level);
+  const name = esc(fullName);
+  const since = lateSince(data);
 
   return `
   <!DOCTYPE html>
@@ -25,15 +40,16 @@ export function generateAcademyWelcomeHTML({ fullName = "Futur Expert", data = {
               <p style="margin:0 0 6px;color:rgba(255,255,255,0.85);font-size:12px;
                         text-transform:uppercase;letter-spacing:2.5px;font-weight:700;">MLAcademy</p>
               <h1 style="margin:0 0 10px;color:#ffffff;font-size:26px;line-height:1.3;font-weight:800;">
-                Bienvenue, ${fullName} !
+                Bienvenue, ${name} !
               </h1>
               <p style="margin:0;color:rgba(255,255,255,0.9);font-size:15px;line-height:1.5;">
-                Votre pré-inscription est officiellement confirmée.
+                Votre pré-inscription est bien enregistrée.
               </p>
+              <p style="margin:6px 0 0;color:rgba(255,255,255,0.75);font-size:13px;">Étape 1 sur 3 : la pré-inscription</p>
               <div style="display:inline-block;margin-top:20px;padding:8px 22px;
                           background:rgba(255,255,255,0.2);border-radius:100px;
                           color:#ffffff;font-size:13px;font-weight:700;letter-spacing:0.5px;">
-                ⚡ Statut : Candidature Enregistrée & Validée
+                ✅ Statut : Pré-inscription enregistrée
               </div>
             </td>
           </tr>
@@ -59,9 +75,28 @@ export function generateAcademyWelcomeHTML({ fullName = "Futur Expert", data = {
           <!-- BODY -->
           <tr>
             <td style="padding:32px 36px 40px;">
+              ${since ? `
+              <p style="margin:0 0 18px;font-size:14px;color:#475569;line-height:1.7;background-color:#f8fafc;border-left:3px solid #6366f1;padding:12px 14px;border-radius:6px;">
+                Nous vous prions de nous excuser pour le délai de ce message : un incident technique a bloqué nos envois d'emails.
+                Votre pré-inscription, elle, est bien enregistrée depuis le ${since}.
+              </p>` : ""}
               <p style="margin:0 0 24px;font-size:15px;color:#334155;line-height:1.7;">
                 Ravi de vous compter parmi nous ! Vous rejoignez une communauté passionnée. Notre mission est de vous propulser de <strong>débutant à expert opérationnel en Data Science, IA & MLOps en 90 jours</strong>.
               </p>
+
+              <!-- DATES & PROCHAINE ÉTAPE -->
+              <div style="background-color:#eef2ff;border-radius:14px;border:1px solid #c7d2fe;padding:20px 22px;margin-bottom:28px;">
+                <h2 style="margin:0 0 12px;font-size:16px;color:#3730a3;font-weight:800;">📆 Calendrier de la ${COHORT.name}</h2>
+                <table width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;color:#334155;">
+                  <tr><td style="padding:4px 0;width:190px;font-weight:600;">Clôture des pré-inscriptions</td><td style="padding:4px 0;color:#0f172a;"><strong>${formatDay(COHORT.registrationDeadline)}</strong></td></tr>
+                  <tr><td style="padding:4px 0;font-weight:600;">Démarrage de la formation</td><td style="padding:4px 0;color:#0f172a;"><strong>${formatDay(COHORT.startDate)}</strong></td></tr>
+                  <tr><td style="padding:4px 0;font-weight:600;">Places</td><td style="padding:4px 0;color:#0f172a;">${COHORT.seats} places</td></tr>
+                </table>
+                <p style="margin:14px 0 0;font-size:14px;color:#3730a3;line-height:1.6;">
+                  <strong>Prochaine étape :</strong> vous allez recevoir une invitation à un court entretien de profil en visioconférence,
+                  pour comprendre vos objectifs avant la confirmation de votre place.
+                </p>
+              </div>
 
               <!-- ACTION OBLIGATOIRE -->
               <div style="background-color:#fff7ed;border-radius:14px;border:2px solid #fdba74;
@@ -77,7 +112,7 @@ export function generateAcademyWelcomeHTML({ fullName = "Futur Expert", data = {
                 <table width="100%" cellpadding="0" cellspacing="0">
                   <tr>
                     <td width="50%" style="padding-right:6px;">
-                      <a href="https://www.linkedin.com/in/dona-erick" target="_blank"
+                      <a href="https://www.linkedin.com/company/dtech-africa" target="_blank"
                         style="display:block;background-color:#0a66c2;color:#ffffff;text-align:center;
                                 padding:12px 10px;border-radius:10px;text-decoration:none;
                                 font-weight:700;font-size:13px;box-shadow:0 3px 10px rgba(10,102,194,0.3);">
@@ -100,7 +135,7 @@ export function generateAcademyWelcomeHTML({ fullName = "Futur Expert", data = {
               <div style="background-color:#f0fdf4;border-radius:14px;border:2px solid #86efac;
                           padding:24px;margin-bottom:28px;">
                 <h2 style="margin:0 0 12px;font-size:17px;color:#166534;font-weight:800;">
-                  💳 Modalités & Coût de la Formation: 30.000 Fcfa
+                  💳 Modalités & Coût de la Formation : 100.000 Fcfa
                 </h2>
             
                 <p style="margin:0 0 14px;font-size:14px;color:#15803d;line-height:1.6;">
@@ -113,19 +148,20 @@ export function generateAcademyWelcomeHTML({ fullName = "Futur Expert", data = {
                   </li>
                   <li style="margin-bottom:8px;">
                     <strong>Bootcamp Complet (Niveaux 1 à 6 - 90 Jours) :</strong><br/>
-                    Une réduction / bourse d'études pré-inscription sera réservée prioritairement aux 10 premiers candidats retenus.
+                    Une réduction / bourse d'études est réservée prioritairement aux candidats retenus pour les ${COHORT.seats} places de la ${COHORT.name}.
                   </li>
                   <li style="margin-bottom:8px;">
                     <strong>Facilités de Paiement :</strong><br/>
                     Possibilité de régler les frais de formation en <strong>2 ou 3 tranches mensuelles</strong> sans aucun frais supplémentaire.
+                    NB: Les moyens de paiement vous seront communiqués par email avant le lancement de la cohorte.
                   </li>
                   <li style="margin-bottom:0;">
                     <strong>Moyens de Paiement Acceptés :</strong><br/>
-                    Mobile Money (MTN, Orange, Moov, Wave), Virement Bancaire direct et Carte Bancaire.
+                    Mobile Money (MTN, Orange, Moov, Wave, Celtis), Virement Bancaire direct et Carte Bancaire.
                   </li>
                 </ul>
                 <div style="background-color:rgba(22,101,52,0.08);padding:12px 16px;border-radius:8px;font-size:13px;color:#14532d;font-weight:600;">
-                  📢 La grille tarifaire exacte et la procédure de confirmation finale vous seront communiquées par email avant la fin du décompte des pré-inscriptions (1 Mois & 1 Semaine).
+                  📢 La procédure de confirmation finale (sélection, réduction éventuelle et paiement) vous sera communiquée par email avant le lancement de la cohorte.
                 </div>
               </div>
 
@@ -173,7 +209,7 @@ export function generateAcademyWelcomeHTML({ fullName = "Futur Expert", data = {
                   Dona Eric KOULODJI
                 </p>
                 <p style="margin:0 0 12px;color:#64748b;font-size:13px;">
-                  Fondateur de DTech-Africa | Data Scientist & AI Engineer
+                  Founder of MLAcademy & DTech-Africa
                 </p>
                 <p style="margin:0;color:#64748b;font-size:13px;line-height:1.5;">
                   Un doute ou une question ? Écrivez-nous à 
@@ -194,7 +230,7 @@ export function generateAcademyWelcomeHTML({ fullName = "Futur Expert", data = {
                 Vous recevez cet email suite à votre pré-inscription à MLAcademy.
               </p>
               <p style="margin:0;color:#64748b;font-size:12px;">
-                LinkedIn : <a href="https://www.linkedin.com/in/dona-erick" style="color:#0a66c2;text-decoration:none;">Dona Eric KOULODJI</a> | 
+                LinkedIn : <a href="https://www.linkedin.com/company/dtech-africa" style="color:#0a66c2;text-decoration:none;">Dona Eric KOULODJI</a> | 
                 YouTube : <a href="https://www.youtube.com/@mlacademie" style="color:#ff0000;text-decoration:none;">@mlacademie</a>
               </p>
             </td>
@@ -208,23 +244,30 @@ export function generateAcademyWelcomeHTML({ fullName = "Futur Expert", data = {
   `;
   }
 
-  export function generateAcademyWelcomeText({ fullName = "Futur Expert" }) {
+  export function generateAcademyWelcomeText({ fullName = "Futur Expert", data = {} }) {
+    const since = lateSince(data);
     return `
   Bienvenue chez MLAcademy, ${fullName} !
 
-  Votre pré-inscription est officiellement enregistrée et confirmée.
+  Votre pré-inscription est bien enregistrée.
 
+  Clôture des pré-inscriptions : ${formatDay(COHORT.registrationDeadline)}
+  Démarrage de la formation : ${formatDay(COHORT.startDate)}
+  Prochaine étape : une invitation à un entretien de profil en visioconférence.
+${since ? `
+  Nous vous prions de nous excuser pour le délai de ce message : un incident technique a bloqué nos envois d'emails. Votre pré-inscription est enregistrée depuis le ${since}.
+` : ""}
   🚨 ÉTAPE OBLIGATOIRE POUR TOUS LES INSCRITS :
   Pour valider l'accès aux masterclasses en direct, aux ressources pédagogiques et recevoir les rappels, vous devez OBLIGATOIREMENT vous abonner et nous suivre sur nos 2 réseaux officiels :
   1. LinkedIn : https://www.linkedin.com/in/dona-erick
   2. YouTube : https://www.youtube.com/@mlacademie
 
-  💳 MODALITÉS & COÛT DE LA FORMATION :
+  💳 MODALITÉS & COÛT DE LA FORMATION : 100.000 Fcfa
   - Niveau 0 (Orientation & Fondations) : 100% GRATUIT
-  - Bootcamp Complet (Niveaux 1 à 6 - 90 Jours) : Bourse d'étude / tarif préférentiel réservé aux 50 premiers pré-inscrits.
+  - Bootcamp Complet (Niveaux 1 à 6 - 90 Jours) : réduction / bourse d'études réservée prioritairement aux candidats retenus pour les ${COHORT.seats} places de la ${COHORT.name}.
   - Facilités de paiement : Possibilité de régler en 2 ou 3 tranches mensuelles.
-  - Moyens de paiement : Mobile Money (MTN, Orange, Moov, Wave), Virement Bancaire & Carte bancaire.
-  - La grille tarifaire exacte vous sera envoyée avant la clôture du compte à rebours.
+  - Moyens de paiement : Mobile Money (MTN, Orange, Moov, Wave, Celtis), Virement Bancaire & Carte bancaire.
+  - La procédure de confirmation finale (sélection, réduction éventuelle et paiement) vous sera communiquée par email avant le lancement de la cohorte.
 
   Votre parcours de formation en 90 jours :
   - Niveau 0 : Orientation & Fondations (Gratuit)
@@ -238,7 +281,7 @@ export function generateAcademyWelcomeHTML({ fullName = "Futur Expert", data = {
   Plateforme officielle : https://donerick.vercel.app/academy
 
   Dona Eric KOULODJI
-  Fondateur MLAcademy | Data Scientist & Machine Learning Engineer
+  Fondateur de MLAcademy & DTech-Africa · Statisticien & AI Engineer
   Contact : dtech.afrik@gmail.com
     `.trim();
   }

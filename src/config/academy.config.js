@@ -197,9 +197,9 @@ const CONTENT = {
   ],
 
   TIMELINE_STEPS: [
-    { icon: "📝", title: L("Pre-registration", "Pré-inscriptions"), desc: L("Book your seat now", "Réservez votre place dès maintenant"), status: "active" },
-    { icon: "🎯", title: L("Selection", "Sélection"), desc: L("Motivation interview (15 min)", "Entretien de motivation (15 min)"), status: "upcoming" },
-    { icon: "🚀", title: L("Official launch", "Ouverture officielle"), desc: L("Start of the programme", "Début de la formation"), status: "upcoming" },
+    { icon: "📝", title: L("Pre-registration", "Pré-inscriptions"), desc: L("Until 20 December 2026", "Jusqu'au 20 décembre 2026"), status: "active" },
+    { icon: "🎯", title: L("Profile interview", "Entretien de profil"), desc: L("30-minute video call", "Visio de 30 minutes"), status: "upcoming" },
+    { icon: "🚀", title: L("Official launch", "Ouverture officielle"), desc: L("6 January 2027", "6 janvier 2027"), status: "upcoming" },
     { icon: "💻", title: L("90 intensive days", "90 jours intensifs"), desc: L("7 modules, 8 projects, continuous support", "7 modules, 8 projets, support continu"), status: "upcoming" },
     { icon: "🏆", title: L("Final project", "Projet Final"), desc: L("Presentation before a jury", "Présentation devant un jury"), status: "upcoming" },
     { icon: "📜", title: "Certification", desc: "MLAcademy Data Scientist", status: "upcoming" },
