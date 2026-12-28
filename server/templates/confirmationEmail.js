@@ -1,9 +1,9 @@
 import { formatDate } from "../../src/config/masterclasses.config.js";
 
-export function generateEmailHTML({ fullName, masterclass, registration }) {
+export function generateEmailHTML({ fullName, masterclass }) {
   const {
     title, subtitle, date, time, duration, format, theme,
-    themeColor, objectives, program, prerequisites,
+    themeColor, objectives, program,
     speaker, emailContent, location,
   } = masterclass;
 

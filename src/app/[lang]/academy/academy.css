@@ -1,0 +1,52 @@
+/* ── Academy ──────────────────────────────────────────────────── */
+.ac-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); gap: 48px; align-items: end; }
+.ac-status { border: 1px solid var(--rule-strong); border-radius: var(--radius); padding: 18px 20px; background: var(--paper-2); min-height: 96px; }
+.ac-clock { display: flex; gap: 14px; margin: 8px 0 0; font-size: 0.85rem; color: var(--ink-3); }
+.ac-clock b { font-size: 2rem; font-weight: 500; color: var(--ink); margin-right: 2px; letter-spacing: -0.03em; }
+.ac-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+.ac-card { border: 1px solid var(--ink); border-radius: var(--radius); padding: clamp(22px, 3vw, 32px); display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
+.ac-card p { margin: 0; color: var(--ink-2); }
+.ac-card--soon { border-color: var(--rule-strong); border-style: dashed; }
+.ac-card-top { display: flex; justify-content: space-between; width: 100%; align-items: center; }
+.ac-card .btn { margin-top: auto; }
+.pj-sub { display: block; font-size: 0.88rem; color: var(--ink-3); margin-top: 2px; }
+
+/* Bootcamp */
+.bc-figures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--ink); border-bottom: 1px solid var(--rule); }
+.bc-figures div { padding: 18px 16px 18px 0; }
+.bc-figures div + div { padding-left: 16px; border-left: 1px solid var(--rule); }
+.bc-figures b { display: block; font-family: var(--mono); font-weight: 500; font-size: 2rem; letter-spacing: -0.03em; }
+.bc-figures span { font-family: var(--sans); font-size: 0.85rem; color: var(--ink-3); }
+.bc-story p { font-size: 1.2rem; }
+.bc-contrast { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 28px; }
+.bc-contrast ul { list-style: none; padding: 0; margin: 8px 0 0; font-family: var(--sans); font-size: 0.95rem; display: grid; gap: 6px; }
+.bc-contrast .bad li::before { content: "✕ "; color: var(--red); }
+.bc-contrast .good li::before { content: "✓ "; color: var(--green); }
+.bc-list { columns: 2; column-gap: 40px; padding: 0; margin: 0; list-style: none; }
+.bc-list li { break-inside: avoid; padding: 10px 0; border-bottom: 1px solid var(--rule); font-size: 1.05rem; }
+.bc-steps { list-style: none; padding: 0; margin: 0; counter-reset: step; display: grid; gap: 0; }
+.bc-steps li { counter-increment: step; display: grid; grid-template-columns: 56px 1fr; padding: 14px 0; border-bottom: 1px solid var(--rule); }
+.bc-steps li::before { content: counter(step, decimal-leading-zero); font-family: var(--mono); font-size: 0.85rem; color: var(--ink-3); padding-top: 4px; }
+.bc-steps li.is-active::before { color: var(--red); }
+.bc-steps b { font-weight: 500; }
+.bc-modules { display: grid; gap: 0; }
+.bc-module { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 0 28px; padding: 28px 0; border-top: 1px solid var(--rule); }
+.bc-module:last-child { border-bottom: 1px solid var(--rule); }
+.bc-module-n { font-family: var(--mono); font-size: 0.8rem; color: var(--ink-3); display: flex; flex-direction: column; gap: 6px; }
+.bc-module h3 { font-size: 1.5rem; margin-bottom: 6px; }
+.bc-module-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 16px; }
+.bc-module-cols ul { padding-left: 18px; margin: 6px 0 0; font-size: 1rem; color: var(--ink-2); }
+.bc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 24px 32px; }
+.bc-grid h3 { font-size: 1.15rem; margin-bottom: 4px; }
+.bc-grid p { font-family: var(--sans); font-size: 0.9rem; color: var(--ink-2); margin: 0; }
+.bc-instructor { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 32px; align-items: start; }
+
+@media (max-width: 900px) {
+  .ac-head { grid-template-columns: 1fr; }
+  .ac-cards, .bc-contrast, .bc-module-cols { grid-template-columns: 1fr; }
+  .bc-figures { grid-template-columns: 1fr 1fr; }
+  .bc-figures div:nth-child(3) { padding-left: 0; border-left: 0; }
+  .bc-list { columns: 1; }
+  .bc-module { grid-template-columns: 1fr; gap: 8px; }
+  .bc-instructor { grid-template-columns: 1fr; }
+}

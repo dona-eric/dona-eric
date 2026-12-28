@@ -31,10 +31,10 @@ function mapNotionPageToMasterclass(page) {
     const text = getText(prop);
     try {
       if (text.trim().startsWith('[')) return JSON.parse(text); // Support du JSON direct
-    } catch(e) {}
+    } catch { /* not JSON: fall through to line parsing */ }
     
     return text.split('\n').map(line => {
-      const match = line.match(/^(\d{2}h\d{2})\s*[:\-]\s*(.+)$/);
+      const match = line.match(/^(\d{2}h\d{2})\s*[:-]\s*(.+)$/);
       if (match) return { time: match[1], title: match[2].trim() };
       return null;
     }).filter(Boolean);
@@ -55,7 +55,7 @@ function mapNotionPageToMasterclass(page) {
     time: getText(props.Time || props.Heure),
     duration: getText(props.Duration || props.Durée),
     
-    image: getText(props.Image) || "/masterclass/dataops_mlops.png",
+    image: getText(props.Image) || "/masterclass/dataops_mlops.webp",
     imageAlt: getText(props.ImageAlt),
     
     format: getSelect(props.Format) || "En ligne",
@@ -99,7 +99,7 @@ const MOCK_EVENTS = [
     date: "2026-06-20",
     time: "20:00",
     duration: "2h",
-    image: "/masterclass/dataops_mlops.png",
+    image: "/masterclass/dataops_mlops.webp",
     imageAlt: "",
     format: "En ligne",
     link: "",
@@ -145,7 +145,7 @@ const MOCK_EVENTS = [
     date: "2026-06-13",
     time: "20:00",
     duration: "1h30",
-    image: "/masterclass/dataops_mlops.png",
+    image: "/masterclass/dataops_mlops.webp",
     imageAlt: "",
     format: "En ligne",
     link: "",

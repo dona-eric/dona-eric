@@ -1,8 +1,10 @@
 // Single source of truth for projects (Home, Projects).
 // Localised fields are { en, fr } objects, resolved with `tx()` from useLanguage().
+// Optional `image`: a screenshot path such as "/projects/veritaai.webp" (put the file in public/projects/,
+// ~1600×1000, WebP). Without it, the project shows its schematic `figure` (see components/Figures.js).
 export const PROJECTS = [
   {
-    id: "hennu", title: "Hennu AI",
+    id: "hennu", title: "Hennu AI", figure: "retrieval",
     subtitle: { en: "RAG-augmented customs AI agent", fr: "Agent IA douanier augmenté par RAG" },
     problem: {
       en: "Manually checking customs declarations and searching legal articles is slow and error-prone.",
@@ -23,7 +25,7 @@ export const PROJECTS = [
     status: "done", category: "llm", accent: "#d4ff3a", featured: true,
   },
   {
-    id: "veritaai", title: "VeritaAI",
+    id: "veritaai", title: "VeritaAI", figure: "confusion",
     subtitle: { en: "Fake-news detection with NLP", fr: "Détection de fake news par NLP" },
     problem: {
       en: "Manual fact-checking is too slow for how fast misinformation spreads.",
@@ -44,7 +46,7 @@ export const PROJECTS = [
     status: "production", category: "nlp", accent: "#5ee6ff", featured: true,
   },
   {
-    id: "credit-risk", title: "Credit Risk Engine",
+    id: "credit-risk", title: "Credit Risk Engine", figure: "shap",
     subtitle: { en: "Explainable credit scoring", fr: "Scoring de crédit explicable" },
     problem: {
       en: "Manual review of credit applications creates bottlenecks and biased decisions.",
@@ -65,7 +67,7 @@ export const PROJECTS = [
     status: "done", category: "ml", accent: "#8f7dff", featured: true,
   },
   {
-    id: "coachai", title: "CoachAI",
+    id: "coachai", title: "CoachAI", figure: "load",
     subtitle: { en: "AI generator for training programmes", fr: "Générateur IA de programmes sportifs" },
     problem: {
       en: "Fitness coaches spend a large share of their time writing personalised programmes.",
@@ -86,7 +88,7 @@ export const PROJECTS = [
     status: "production", category: "llm", accent: "#ff7a45", featured: true,
   },
   {
-    id: "aqi-cotonou", title: "AQI Cotonou",
+    id: "aqi-cotonou", title: "AQI Cotonou", figure: "series",
     subtitle: { en: "Air-quality monitoring", fr: "Surveillance de la qualité de l'air" },
     problem: {
       en: "No central public tool existed to track and anticipate air pollution in Cotonou.",
@@ -107,7 +109,7 @@ export const PROJECTS = [
     status: "production", category: "ml", accent: "#ffc94a", featured: true,
   },
   {
-    id: "rag-docs", title: "RAG Document Intelligence",
+    id: "rag-docs", title: "RAG Document Intelligence", figure: "clusters",
     subtitle: { en: "Multi-document semantic search", fr: "Recherche sémantique multi-documents" },
     problem: {
       en: "Teams lose hours looking for one precise piece of information across thousands of documents.",
@@ -128,7 +130,7 @@ export const PROJECTS = [
     status: "done", category: "llm", accent: "#b6a8ff", featured: false,
   },
   {
-    id: "modelwatch", title: "ModelWatch",
+    id: "modelwatch", title: "ModelWatch", figure: "drift",
     subtitle: { en: "Drift monitoring for ML models", fr: "Monitoring de dérive des modèles ML" },
     problem: {
       en: "A model that works at deployment can silently become less reliable over time.",
@@ -149,7 +151,7 @@ export const PROJECTS = [
     status: "done", category: "mlops", accent: "#5ee6ff", featured: false,
   },
   {
-    id: "askbenin", title: "AskBenin",
+    id: "askbenin", title: "AskBenin", figure: "agent",
     subtitle: { en: "Sovereign AI for Benin", fr: "IA souveraine pour le Bénin" },
     problem: {
       en: "Cultural and administrative information about Benin is scattered and hard to access.",

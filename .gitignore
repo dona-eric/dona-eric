@@ -27,3 +27,8 @@ dist-ssr
 Backend/__pycache__/
 Backend/env/
 .env.production
+
+# Next.js
+.next/
+out/
+next-env.d.ts
