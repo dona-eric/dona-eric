@@ -18,10 +18,30 @@ export const STATS = [
     note: { en: "Benin · Nigeria · France", fr: "Bénin · Nigeria · France" },
   },
   {
-    value: 6,
+    value: 50,
     suffix: "+",
-    label: { en: "Learners trained", fr: "Élèves formés" },
-    note: { en: "MLAcademy cohort #1", fr: "MLAcademy Cohorte #1" },
+    label: { en: "People trained & mentored", fr: "Personnes formées & mentorées" },
+    note: { en: "DSA Ibadan · Communalthon · MLAcademy", fr: "DSA Ibadan · Communalthon · MLAcademy" },
+  },
+];
+
+// Recognisable names, shown right under the hero.
+export const CREDENTIALS = [
+  {
+    name: { en: "1st prize", fr: "1er prix" },
+    detail: { en: "Hack2Hire TechTech · Data Science hackathon", fr: "Hack2Hire TechTech · hackathon Data Science" },
+  },
+  {
+    name: "CNES",
+    detail: { en: "French Space Agency · satellite data pipelines", fr: "Agence spatiale française · pipelines de données satellites" },
+  },
+  {
+    name: "DSA 2025",
+    detail: { en: "Speaker · University of Ibadan, Nigeria", fr: "Intervenant · Université d'Ibadan, Nigeria" },
+  },
+  {
+    name: "Becotrac",
+    detail: { en: "(Re) Assurances · Statistician & AI Engineer", fr: "(Ré) Assurances · Statisticien & AI Engineer" },
   },
 ];
 

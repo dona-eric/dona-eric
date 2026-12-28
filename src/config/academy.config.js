@@ -371,3 +371,10 @@ export function academyContent(lang) {
   if (!cache[key]) cache[key] = localize(CONTENT, key);
   return cache[key];
 }
+
+// Cohort dates (Cotonou time). Keep in sync with server/config/academy.js.
+// Pre-registration closes automatically after `deadline`; move it to reopen the form.
+export const COHORT_DATES = {
+  deadline: "2026-12-20T23:59:59+01:00",
+  start: "2027-01-06T09:00:00+01:00",
+};
