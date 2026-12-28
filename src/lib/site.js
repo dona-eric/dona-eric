@@ -14,6 +14,7 @@ export const NAV = [
   { path: "/about", label: { en: "About", fr: "À propos" } },
   { path: "/skills", label: { en: "Methods", fr: "Méthodes" } },
   { path: "/blog", label: { en: "Writing", fr: "Écrits" } },
-  { path: "/academy", label: { en: "Academy", fr: "Academy" } },
+  // Webinar and masterclass pages belong to the Academy section.
+  { path: "/academy", label: { en: "Academy", fr: "Academy" }, also: ["/webinars", "/masterclass"] },
   { path: "/contact", label: { en: "Contact", fr: "Contact" } },
 ];

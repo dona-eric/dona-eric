@@ -15,7 +15,8 @@ import chatRoutes from "./routes/chat.js";
 import productsRoutes from "./routes/products.js";
 import customersRoutes from "./routes/customers.js";
 import reviewsRoutes from "./routes/reviews.js";
-import { startReminderScheduler, sendScheduledReminders } from "./reminderScheduler.js";
+import { startReminderScheduler, runReminderTick } from "./reminderScheduler.js";
+import { isPastEvent } from "../src/config/masterclasses.config.js";
 import crypto from "crypto";
 import {
   verifyTransport,
@@ -206,7 +207,7 @@ app.post("/api/admin/resend-emails", requireAdmin, async (req, res) => {
     for (const reg of mcRegs) {
       if (!cache.has(reg.masterclass_id)) cache.set(reg.masterclass_id, await getMasterclassById(reg.masterclass_id));
       const mc = cache.get(reg.masterclass_id);
-      const upcoming = mc && mc.date && new Date(mc.date.includes("T") ? mc.date : `${mc.date}T23:59:59+01:00`) > new Date();
+      const upcoming = mc && mc.startsAt && !isPastEvent(mc);
       if (!upcoming) { report.masterclass.skippedPast++; continue; }
       report.masterclass.pending++;
       if (dry) continue;
@@ -299,25 +300,20 @@ app.post("/api/admin/academy/:id/confirm-seat", requireAdmin, async (req, res) =
 });
 
 // ── Route de déclenchement de rappels (pour cron externe) ───────
+// Call it every 5–10 minutes (cron-job.org…): it wakes the Render instance and sends
+// the reminders that are due. Idempotent, so extra calls never send duplicates.
 // If CRON_SECRET is set, the caller must send it (`x-cron-secret` header or `?secret=`).
-const VALID_REMINDER_TYPES = ["morning", "five_minutes", "started"];
-app.get("/api/send-reminders/:type", async (req, res) => {
+// The legacy `/:type` form still works; the type is ignored.
+async function remindersHandler(req, res) {
   if (process.env.CRON_SECRET && !safeEqual(req.get("x-cron-secret") || req.query.secret, process.env.CRON_SECRET)) {
     return res.status(401).json({ error: "Non autorisé." });
   }
-  const { type } = req.params;
-  if (!VALID_REMINDER_TYPES.includes(type)) {
-    return res.status(400).json({
-      error: `Type invalide. Types acceptés: ${VALID_REMINDER_TYPES.join(", ")}`,
-    });
-  }
-  try {
-    await sendScheduledReminders(type);
-    return res.json({ success: true, message: `Rappels '${type}' déclenchés.` });
-  } catch (err) {
-    return res.status(500).json({ success: false, error: err.message });
-  }
-});
+  // Answer at once: sending can take longer than the cron service waits.
+  runReminderTick().catch((err) => console.error("Rappels (cron externe):", err));
+  return res.status(202).json({ accepted: true });
+}
+app.get("/api/send-reminders", remindersHandler);
+app.get("/api/send-reminders/:type", remindersHandler);
 
 app.listen(PORT, async () => {
   await initDatabase();

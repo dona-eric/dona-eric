@@ -1,4 +1,4 @@
-import { formatDate } from "../../src/config/masterclasses.config.js";
+import { calendarLink, formatDate } from "../../src/config/masterclasses.config.js";
 
 export function generateEmailHTML({ fullName, masterclass }) {
   const {
@@ -6,6 +6,12 @@ export function generateEmailHTML({ fullName, masterclass }) {
     themeColor, objectives, program,
     speaker, emailContent, location,
   } = masterclass;
+
+  // Private email: the calendar entry may carry the meeting link.
+  const calendarUrl = calendarLink(masterclass, { location: emailContent.sessionLink || "" });
+  const calendarHTML = calendarUrl
+    ? `<p style="margin:14px 0 0;"><a href="${calendarUrl}" style="color:${themeColor};font-weight:600;font-size:14px;">📆 Ajouter à mon agenda</a></p>`
+    : "";
 
   const objectivesHTML = objectives
     .map((obj) => `<li style="margin-bottom:8px;padding-left:8px;">${obj}</li>`)
@@ -99,7 +105,7 @@ export function generateEmailHTML({ fullName, masterclass }) {
                 <td style="padding:20px 24px;border-bottom:1px solid #E5E7EB;border-left:1px solid #E5E7EB;">
                   <span style="font-size:20px;">⏰</span>
                   <strong style="display:block;color:#374151;margin-top:4px;">Horaire</strong>
-                  <span style="color:#111827;">${time}</span>
+                  <span style="color:#111827;">${time} <span style="color:#6B7280;font-size:13px;">(heure de Cotonou, UTC+1)</span></span>
                 </td>
               </tr>
               <tr>
@@ -126,6 +132,7 @@ export function generateEmailHTML({ fullName, masterclass }) {
                 🔐 Votre accès à la session
               </p>
               ${sessionLinkHTML}
+              ${calendarHTML}
               <p style="margin:12px 0 0;color:#6B7280;font-size:13px;">
                 ${emailContent.reminder}
               </p>
@@ -209,7 +216,7 @@ ${emailContent.welcomeMessage}
 ━━━━━━━━━━━━━━━━━━━━━━━
 
 📅 Date   : ${formatDate(date)}
-⏰ Heure  : ${time}
+⏰ Heure  : ${time} (heure de Cotonou, UTC+1)
 💻 Format : ${format}
 ${emailContent.sessionLink ? `🔗 Lien   : ${emailContent.sessionLink}` : ""}
 

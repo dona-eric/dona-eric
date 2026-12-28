@@ -2,7 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import {insertRegistration,checkDuplicate,countRegistrations,logEmail,} from "../database.js";
 import { sendConfirmationEmail } from "../emailService.js";
-import { getMasterclassById, getMasterclasses } from "../services/notionService.js";
+import { getMasterclassById } from "../services/notionService.js";
 import { isOpen } from "../../src/config/masterclasses.config.js";
 
 const router = Router();
@@ -15,7 +15,8 @@ const registrationSchema = z.object({
   profession:     z.string().min(2).max(100).trim(),
   domain:         z.string().min(2).max(100).trim(),
   message:        z.string().max(500).optional().default(""),
-  prerequisites:  z.array(z.string()).min(1, "Veuillez valider les prérequis"),
+  // Events without prerequisites (most webinars) send an empty list.
+  prerequisites:  z.array(z.string().max(300)).max(30).optional().default([]),
 });
 
 // POST /api/register
@@ -27,9 +28,15 @@ router.post("/register", async (req, res) => {
     if (!masterclass) {
       return res.status(404).json({ error: "Événement introuvable." });
     }
+    // The client may send the slug: always store the Notion id.
+    data.masterclass_id = masterclass.id;
 
-    const allMasterclasses = await getMasterclasses();
-    if (!isOpen(masterclass, allMasterclasses)) {
+    const required = Array.isArray(masterclass.prerequisites) ? masterclass.prerequisites : [];
+    if (required.length > 0 && data.prerequisites.length < required.length) {
+      return res.status(400).json({ error: "Veuillez valider les prérequis.", code: "PREREQUISITES" });
+    }
+
+    if (!isOpen(masterclass)) {
       return res.status(400).json({
         error: "Les inscriptions pour cet événement sont closes ou pas encore ouvertes.",
         code: "REGISTRATIONS_CLOSED",
@@ -97,11 +104,10 @@ router.post("/register", async (req, res) => {
 
 // GET /api/count/:masterclassId
 router.get("/count/:masterclassId", async (req, res) => {
-  const { masterclassId } = req.params;
-  const masterclass = await getMasterclassById(masterclassId);
+  const masterclass = await getMasterclassById(req.params.masterclassId);
   if (!masterclass) return res.status(404).json({ error: "Événement introuvable." });
 
-  const count     = await countRegistrations(masterclassId);
+  const count     = await countRegistrations(masterclass.id);
   const remaining = masterclass.seats > 0 ? masterclass.seats - count : null;
 
   return res.json({
@@ -114,11 +120,12 @@ router.get("/count/:masterclassId", async (req, res) => {
 
 // GET /api/check/:masterclassId?email=xxx
 router.get("/check/:masterclassId", async (req, res) => {
-  const { masterclassId } = req.params;
   const { email } = req.query;
   if (!email) return res.status(400).json({ error: "Email requis." });
+  const masterclass = await getMasterclassById(req.params.masterclassId);
+  if (!masterclass) return res.status(404).json({ error: "Événement introuvable." });
 
-  const existing = await checkDuplicate(masterclassId, email.toLowerCase().trim());
+  const existing = await checkDuplicate(masterclass.id, String(email).toLowerCase().trim());
   return res.json({ alreadyRegistered: !!existing });
 });
 

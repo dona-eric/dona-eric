@@ -1,23 +1,39 @@
 import { formatDate } from "../../src/config/masterclasses.config.js";
 
-export function generateReminderHTML({ registrant, masterclass, reminderType }) {
-  const { first_name, last_name } = registrant;
-  const { title, time, emailContent, themeColor, theme, type } = masterclass;
-  const typeLabel = type === "webinaire" ? "Webinaire" : "Masterclass";
+/** Header, body and button text of a reminder (kinds: day_before, one_hour, started). */
+function reminderCopy({ masterclass, reminderType, dayWord = "aujourd'hui", minutesLeft = 60, html = true }) {
+  const { title, time, themeColor, type } = masterclass;
+  const typeLabel = type === "webinaire" ? "webinaire" : "masterclass";
+  const name = html ? `<strong style="color:${themeColor};">"${title}"</strong>` : `"${title}"`;
+  const at = html ? `<strong>${time}</strong>` : time;
+  const left = minutesLeft >= 50 ? "1 heure" : `${minutesLeft} minutes`;
 
-  let headerText = "C'est aujourd'hui !";
-  let bodyText = `Votre ${typeLabel} <strong style="color:${themeColor};">"${title}"</strong> commence aujourd'hui à <strong>${time}</strong>. Préparez-vous !`;
-  let ctaText = "Rejoindre la session";
-  
-  if (reminderType === "five_minutes") {
-    headerText = "Début dans 5 minutes !";
-    bodyText = `Le direct de votre ${typeLabel} <strong style="color:${themeColor};">"${title}"</strong> va commencer dans <strong>5 minutes</strong>. Rejoignez-nous pour ne rien manquer.`;
-    ctaText = "Accéder au direct";
-  } else if (reminderType === "started") {
-    headerText = "Le direct a commencé !";
-    bodyText = `Nous sommes en direct ! Le ${typeLabel} <strong style="color:${themeColor};">"${title}"</strong> a débuté. Rejoignez la session immédiatement via le lien ci-dessous.`;
-    ctaText = "Rejoindre le direct";
+  if (reminderType === "one_hour" || reminderType === "five_minutes") {
+    return {
+      header: `Début dans ${left} !`,
+      body: `Votre ${typeLabel} ${name} commence dans ${html ? `<strong>${left}</strong>` : left} (${at}, heure de Cotonou). Gardez ce lien sous la main.`,
+      cta: "Accéder à la session",
+    };
   }
+  if (reminderType === "started") {
+    return {
+      header: "Le direct a commencé !",
+      body: `Nous sommes en direct ! ${type === "webinaire" ? "Le" : "La"} ${typeLabel} ${name} a débuté. Rejoignez la session via le lien ci-dessous.`,
+      cta: "Rejoindre le direct",
+    };
+  }
+  const tomorrow = dayWord === "demain";
+  return {
+    header: tomorrow ? "C'est demain !" : "C'est aujourd'hui !",
+    body: `Votre ${typeLabel} ${name} a lieu ${tomorrow ? "demain" : "aujourd'hui"} à ${at} (heure de Cotonou). Préparez-vous !`,
+    cta: "Rejoindre la session",
+  };
+}
+
+export function generateReminderHTML({ registrant, masterclass, reminderType, dayWord, minutesLeft }) {
+  const { first_name, last_name } = registrant;
+  const { time, emailContent, themeColor, theme } = masterclass;
+  const { header: headerText, body: bodyText, cta: ctaText } = reminderCopy({ masterclass, reminderType, dayWord, minutesLeft });
 
   const sessionLinkHTML = emailContent.sessionLink
     ? `<a href="${emailContent.sessionLink}"
@@ -83,7 +99,7 @@ export function generateReminderHTML({ registrant, masterclass, reminderType }) 
                 <strong>Date :</strong> ${formatDate(masterclass.date)}
               </p>
               <p style="margin:0 0 10px;font-size:15px;color:#374151;">
-                <strong>Heure :</strong> ${time}
+                <strong>Heure :</strong> ${time} (heure de Cotonou, UTC+1)
               </p>
               <p style="margin:0;font-size:15px;color:#374151;">
                 <strong>Format :</strong> ${masterclass.format}
@@ -120,18 +136,9 @@ export function generateReminderHTML({ registrant, masterclass, reminderType }) 
 </html>`;
 }
 
-export function generateReminderText({ registrant, masterclass, reminderType }) {
+export function generateReminderText({ registrant, masterclass, reminderType, dayWord, minutesLeft }) {
   const { first_name } = registrant;
-  const { title, time, emailContent, type } = masterclass;
-  const typeLabel = type === "webinaire" ? "Webinaire" : "Masterclass";
-
-  let bodyText = `Rappel : votre ${typeLabel} "${title}" a lieu AUJOURD'HUI à ${time}.`;
-  
-  if (reminderType === "five_minutes") {
-    bodyText = `Le direct de votre ${typeLabel} "${title}" commence dans 5 minutes.`;
-  } else if (reminderType === "started") {
-    bodyText = `Le direct de votre ${typeLabel} "${title}" a commencé. Rejoignez-nous maintenant.`;
-  }
-
-  return `Bonjour ${first_name},\n\n${bodyText}\n${emailContent.sessionLink ? `Lien de connexion : ${emailContent.sessionLink}` : ""}\n\nContact : ${emailContent.contact}`;
+  const { emailContent } = masterclass;
+  const { body } = reminderCopy({ masterclass, reminderType, dayWord, minutesLeft, html: false });
+  return `Bonjour ${first_name},\n\n${body}\n${emailContent.sessionLink ? `Lien de connexion : ${emailContent.sessionLink}` : ""}\n\nContact : ${emailContent.contact}`;
 }

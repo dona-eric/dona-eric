@@ -1,5 +1,8 @@
 import { Client } from "@notionhq/client";
 import dotenv from "dotenv";
+import {
+  eventStart, eventType, isDraft, localParts, slugify,
+} from "../../src/config/masterclasses.config.js";
 
 dotenv.config();
 
@@ -14,8 +17,10 @@ function mapNotionPageToMasterclass(page) {
   const props = page.properties;
   
   // Utilitaires d'extraction
-  const getText = (prop) => prop?.rich_text?.[0]?.plain_text || "";
-  const getTitle = (prop) => prop?.title?.[0]?.plain_text || "";
+  // A Notion text is split into chunks at every formatting change (bold, link…): join them all.
+  const joinText = (chunks) => (Array.isArray(chunks) ? chunks.map((t) => t?.plain_text || "").join("") : "");
+  const getText = (prop) => joinText(prop?.rich_text);
+  const getTitle = (prop) => joinText(prop?.title);
   const getDate = (prop) => prop?.date?.start || "";
   const getSelect = (prop) => prop?.select?.name || "";
   const getNumber = (prop) => prop?.number || 0;
@@ -42,8 +47,11 @@ function mapNotionPageToMasterclass(page) {
 
   return {
     id: page.id,
+    createdAt: page.created_time || "",
     type: getSelect(props.Type) || "masterclass",
     status: getSelect(props.Status) || "active",
+    // Optional "Slug" column (text): the public link, e.g. "rag-en-production".
+    slug: slugify(getText(props.Slug)),
     
     title: getTitle(props.Name || props.Titre || props.Title),
     subtitle: getText(props.Subtitle || props.Sous_titre),
@@ -73,7 +81,7 @@ function mapNotionPageToMasterclass(page) {
     speaker: {
       name: getText(props.SpeakerName || props.Intervenant) || "Eric KOULODJI",
       title: getText(props.SpeakerTitle || props.Titre_Intervenant) || "Data Scientist",
-      avatar: getText(props.SpeakerAvatar || props.Avatar_Intervenant) || "/eric.jpg",
+      avatar: getText(props.SpeakerAvatar || props.Avatar_Intervenant) || "/eric-donerick.jpg",
     },
     
     emailContent: {
@@ -123,7 +131,7 @@ const MOCK_EVENTS = [
     speaker: {
       name: "Eric KOULODJI",
       title: "Data Scientist",
-      avatar: "/eric.jpg"
+      avatar: "/eric-donerick.jpg"
     },
     emailContent: {
       subject: "✅ Inscription confirmée",
@@ -167,7 +175,7 @@ const MOCK_EVENTS = [
     speaker: {
       name: "Eric KOULODJI",
       title: "Data Scientist",
-      avatar: "/eric.jpg"
+      avatar: "/eric-donerick.jpg"
     },
     emailContent: {
       subject: "✅ Inscription confirmée",
@@ -179,34 +187,112 @@ const MOCK_EVENTS = [
   }
 ];
 
-export async function getMasterclasses() {
-  if (!databaseId || !process.env.NOTION_API_KEY) {
+/**
+ * Normalises an event: type, start instant (startsAt, ISO) and the Cotonou date/time
+ * derived from it, so every consumer (site, reminders, emails) agrees on when it starts.
+ */
+function normalizeEvent(mc) {
+  const out = { ...mc, type: eventType(mc.type) };
+  const start = eventStart(out);
+  if (start) {
+    const local = localParts(start);
+    out.startsAt = start.toISOString();
+    out.date = local.date;
+    out.time = local.time;
+  } else {
+    out.startsAt = null;
+  }
+  return out;
+}
+
+/**
+ * Gives every event a unique, stable slug. The oldest event (by creation time) keeps
+ * the plain slug; later events with the same title get the date appended, so creating
+ * a new event never changes the link of one already shared.
+ */
+function assignSlugs(events) {
+  const byAge = [...events].sort((a, b) => (a.createdAt || "").localeCompare(b.createdAt || "") || a.id.localeCompare(b.id));
+  const taken = new Set();
+  const slugs = new Map();
+  for (const mc of byAge) {
+    const base = mc.slug || slugify(mc.title) || mc.id;
+    let slug = base;
+    if (taken.has(slug)) slug = `${base}-${mc.date || "tba"}`;
+    if (taken.has(slug)) slug = `${slug}-${mc.id.replace(/-/g, "").slice(0, 4)}`;
+    taken.add(slug);
+    slugs.set(mc.id, slug);
+  }
+  return events.map((mc) => ({ ...mc, slug: slugs.get(mc.id) }));
+}
+
+/** All pages of the database (the API returns at most 100 per call). */
+async function queryAllPages() {
+  const results = [];
+  let cursor;
+  do {
+    const response = await notion.databases.query({ database_id: databaseId, start_cursor: cursor, page_size: 100 });
+    results.push(...response.results);
+    cursor = response.has_more ? response.next_cursor : undefined;
+  } while (cursor && results.length < 5000);
+  return results;
+}
+
+const notionConfigured = () => Boolean(databaseId && process.env.NOTION_API_KEY);
+
+async function loadEvents() {
+  if (!notionConfigured()) {
     console.warn("Identifiants Notion manquants. Utilisation des fallbacks locaux.");
     return MOCK_EVENTS;
   }
-
-  try {
-    const response = await notion.databases.query({
-      database_id: databaseId,
-    });
-
-    return response.results.map(mapNotionPageToMasterclass);
-  } catch (error) {
-    console.error("🚨 ERREUR NOTION (getMasterclasses) - Utilisation du fallback local:", error);
-    return MOCK_EVENTS;
-  }
+  const pages = await queryAllPages();
+  return pages.map(mapNotionPageToMasterclass);
 }
 
-export async function getMasterclassById(id) {
-  if (!process.env.NOTION_API_KEY) {
-    return MOCK_EVENTS.find(e => e.id === id) || null;
-  }
-  
-  try {
-    const page = await notion.pages.retrieve({ page_id: id });
-    return mapNotionPageToMasterclass(page);
-  } catch (error) {
-    console.error(`Erreur Notion pour la page ${id} - Utilisation du fallback local:`, error);
-    return MOCK_EVENTS.find(e => e.id === id) || null;
-  }
+// The list is cached for a minute: every page view, registration and reminder tick
+// reads it, and Notion rate-limits around 3 requests per second.
+const CACHE_TTL_MS = 60 * 1000;
+const cache = { at: 0, data: null, pending: null };
+
+async function refresh() {
+  if (cache.pending) return cache.pending;
+  cache.pending = (async () => {
+    try {
+      const raw = await loadEvents();
+      const events = assignSlugs(raw.map(normalizeEvent)).filter((mc) => !isDraft(mc));
+      Object.assign(cache, { at: Date.now(), data: events });
+      return events;
+    } catch (error) {
+      console.error("🚨 ERREUR NOTION (getMasterclasses):", error.message);
+      if (cache.data) return cache.data; // keep serving the last good list
+      return assignSlugs(MOCK_EVENTS.map(normalizeEvent));
+    } finally {
+      cache.pending = null;
+    }
+  })();
+  return cache.pending;
+}
+
+/** Every published event (drafts excluded), each with startsAt and a unique slug. */
+export async function getMasterclasses({ fresh = false } = {}) {
+  if (!fresh && cache.data && Date.now() - cache.at < CACHE_TTL_MS) return cache.data;
+  return refresh();
+}
+
+const sameId = (a, b) => String(a).replace(/-/g, "").toLowerCase() === String(b).replace(/-/g, "").toLowerCase();
+
+/**
+ * One event by Notion id (with or without dashes) or by slug.
+ * An unknown key triggers at most one refresh every 15 s, so an event created
+ * a few seconds ago is found without letting random URLs hammer Notion.
+ */
+let lastMissRefresh = 0;
+export async function getMasterclassById(idOrSlug) {
+  const key = String(idOrSlug ?? "").trim().toLowerCase();
+  if (!key) return null;
+  const find = (list) => list.find((mc) => mc.slug === key || sameId(mc.id, key)) || null;
+
+  const hit = find(await getMasterclasses());
+  if (hit || Date.now() - lastMissRefresh < 15 * 1000) return hit;
+  lastMissRefresh = Date.now();
+  return find(await getMasterclasses({ fresh: true }));
 }
