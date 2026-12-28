@@ -65,7 +65,7 @@ Sur l'offre gratuite, Render met le serveur en veille après 15 minutes sans vis
 
 1. **Sur Render**, dans Environment, ajoute la variable `CRON_SECRET` avec une longue chaîne aléatoire.
 2. **Sur [cron-job.org](https://cron-job.org)** (gratuit), crée une tâche :
-   - URL : `https://dona-eric.onrender.com/api/send-reminders?secret=<ta valeur de CRON_SECRET>`
+   - URL : `https://donerick.onrender.com/api/send-reminders?secret=<ta valeur de CRON_SECRET>`
    - Fréquence : toutes les 5 minutes.
 3. Dans l'historique de cron-job.org, chaque appel doit répondre `202`.
 

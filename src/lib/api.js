@@ -1,5 +1,5 @@
 // Client for the Express API in server/ (deployed separately, on Render by default).
-export const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL || "https://dona-eric.onrender.com/api").replace(/\/$/, "");
+export const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL || "https://donerick.onrender.com/api").replace(/\/$/, "");
 
 const isFr = () => typeof document !== "undefined" && document.documentElement.lang === "fr";
 const msg = (en, fr) => (isFr() ? fr : en);

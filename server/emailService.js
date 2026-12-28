@@ -14,9 +14,9 @@ const BREVO_TIMEOUT_MS = 15_000;
 const nodemailerTransporter = SMTP_CONFIGURED
   ? nodemailer.createTransport({
       service: "gmail",
-      auth: { user: process.env.EMAIL_FROM,
-         pass: process.env.EMAIL_PASS 
-        },
+      // Gmail logs in with the bare address (EMAIL_USER) and an App Password, never
+      // with the display sender (EMAIL_FROM, e.g. "DTech-Africa" <x@gmail.com>).
+      auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS },
       connectionTimeout: 10_000,
       greetingTimeout: 10_000,
       socketTimeout: 20_000,
