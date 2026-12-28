@@ -1,7 +1,8 @@
 import Link from "next/link";
 import Section from "@/components/Section";
 import CohortStatus from "@/components/CohortStatus";
-import { getMasterclasses } from "@/lib/content";
+import { getEvents } from "@/lib/content";
+import { EVENT_TIME_ZONE, eventPath } from "@/config/masterclasses.config";
 import { academyContent } from "@/config/academy.config";
 import { alternates, dateLocale, localePath, makeT } from "@/lib/i18n";
 import "./academy.css";
@@ -25,10 +26,15 @@ export default async function Academy({ params }) {
   const { lang } = await params;
   const { tr } = makeT(lang);
   const { ACADEMY, INSTRUCTOR } = academyContent(lang);
-  const events = await getMasterclasses();
-  const upcoming = events.filter((e) => !e.isPast);
-  const past = events.filter((e) => e.isPast);
-  const date = (d) => (d ? new Date(d).toLocaleDateString(dateLocale(lang), { day: "numeric", month: "long", year: "numeric" }) : tr("Date to be announced", "Date à venir"));
+  const { upcoming, past } = await getEvents({ pastLimit: 5 });
+  const events = [...upcoming, ...past];
+  const date = (e) => (e.startsAt ? new Date(e.startsAt).toLocaleDateString(dateLocale(lang), { day: "numeric", month: "long", year: "numeric", timeZone: EVENT_TIME_ZONE }) : tr("Date to be announced", "Date à venir"));
+  const state = (e) =>
+    e.isCancelled ? ["status--wip", tr("Cancelled", "Annulée")]
+      : e.isPast ? ["", tr("Past", "Passée")]
+        : e.isFull ? ["status--wip", tr("Full", "Complète")]
+          : e.isOpen ? ["status--live", tr("Open", "Ouverte")]
+            : ["status--wip", tr("Date to be announced", "Date à venir")];
 
   return (
     <>
@@ -67,30 +73,34 @@ export default async function Academy({ params }) {
 
       <Section num={2} name={tr("Masterclasses", "Masterclasses")} id="masterclasses">
         <h2 className="title">{tr("Masterclasses & webinars.", "Masterclasses & webinaires.")}</h2>
-        <p className="sec-intro">{tr("Intensive 2–4 hour sessions on one technical topic.", "Des sessions intensives de 2 à 4 heures sur un sujet technique.")}</p>
+        <p className="sec-intro">
+          {tr("Live sessions on one technical topic, free and in French. ", "Des sessions en direct sur un sujet technique, gratuites et en français. ")}
+          <Link href={localePath(lang, "/webinars")} className="link-arrow">{tr("All sessions", "Toutes les sessions")} →</Link>
+        </p>
         {events.length ? (
           <div className="tbl-wrap">
             <table className="tbl">
-              <caption><b>{tr("Table 1.", "Tableau 1.")}</b> {tr("Sessions, latest first.", "Sessions, de la plus récente à la plus ancienne.")}</caption>
+              <caption><b>{tr("Table 1.", "Tableau 1.")}</b> {tr("Upcoming sessions, then the latest ones.", "Sessions à venir, puis les plus récentes.")}</caption>
               <thead><tr><th>Date</th><th>{tr("Session", "Session")}</th><th>{tr("Status", "Statut")}</th><th className="r" /></tr></thead>
               <tbody>
-                {[...upcoming, ...past].map((e) => (
-                  <tr key={e.id}>
-                    <td className="num small">{date(e.date)}</td>
-                    <td>
-                      <Link href={localePath(lang, `/masterclass/${e.id}`)}><strong>{e.title}</strong></Link>
-                      {e.subtitle && <span className="pj-sub">{e.subtitle}</span>}
-                    </td>
-                    <td>
-                      <span className={`status ${e.isOpen ? "status--live" : e.isPast ? "" : "status--wip"}`}>
-                        {e.isOpen ? tr("Open", "Ouverte") : e.isPast ? tr("Past", "Passée") : tr("Opens soon", "Bientôt")}
-                      </span>
-                    </td>
-                    <td className="r">
-                      <Link href={localePath(lang, `/masterclass/${e.id}`)} className="link-arrow">{e.isOpen ? tr("Register", "S'inscrire") : tr("Details", "Détails")} →</Link>
-                    </td>
-                  </tr>
-                ))}
+                {events.map((e) => {
+                  const [cls, label] = state(e);
+                  const href = localePath(lang, eventPath(e));
+                  const canRegister = e.isOpen && !e.isFull;
+                  return (
+                    <tr key={e.id}>
+                      <td className="num small">{date(e)}</td>
+                      <td>
+                        <Link href={href}><strong>{e.title}</strong></Link>
+                        <span className="pj-sub">{[e.type === "webinaire" ? tr("Webinar", "Webinaire") : "Masterclass", e.subtitle].filter(Boolean).join(" · ")}</span>
+                      </td>
+                      <td><span className={`status ${cls}`}>{label}</span></td>
+                      <td className="r">
+                        <Link href={href} className="link-arrow" style={{ whiteSpace: "nowrap" }}>{canRegister ? tr("Register", "S'inscrire") : tr("Details", "Détails")} →</Link>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

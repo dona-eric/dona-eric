@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Section from "@/components/Section";
-import { getMasterclasses, getPosts, getProducts } from "@/lib/content";
+import { getEvents, getPosts, getProducts } from "@/lib/content";
 import { sanitizeHtml, stripTags } from "@/lib/sanitize";
 import { alternates, dateLocale, makeT } from "@/lib/i18n";
 
@@ -24,8 +24,7 @@ const year = (ts) => new Date((ts > 1e12 ? ts : ts * 1000)).getFullYear();
 export default async function Blog({ params }) {
   const { lang } = await params;
   const { tr } = makeT(lang);
-  const [posts, products, events] = await Promise.all([getPosts(), getProducts(), getMasterclasses()]);
-  const past = events.filter((e) => e.isPast);
+  const [posts, products, { past }] = await Promise.all([getPosts(), getProducts(), getEvents({ pastLimit: 12 })]);
   const sorted = [...posts].sort((a, b) => (b.pub_date || 0) - (a.pub_date || 0));
 
   return (
@@ -106,7 +105,7 @@ export default async function Blog({ params }) {
                   <span>
                     {e.title}
                     <span className="muted small sans" style={{ display: "block", marginTop: 4 }}>
-                      {e.date && new Date(e.date).toLocaleDateString(dateLocale(lang), { day: "numeric", month: "long", year: "numeric" })}
+                      {e.startsAt && new Date(e.startsAt).toLocaleDateString(dateLocale(lang), { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Porto-Novo" })}
                       {e.registrantsCount ? ` · ${e.registrantsCount} ${tr("participants", "participants")}` : ""}
                     </span>
                   </span>

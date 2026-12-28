@@ -54,6 +54,22 @@ export async function initDatabase() {
       error       TEXT    DEFAULT NULL,
       sent_at     DATETIME DEFAULT CURRENT_TIMESTAMP
     );
+    CREATE TABLE IF NOT EXISTS reminder_logs (
+      id         INTEGER PRIMARY KEY AUTOINCREMENT,
+      event_id   TEXT    NOT NULL,
+      email      TEXT    NOT NULL,
+      kind       TEXT    NOT NULL,
+      status     TEXT    NOT NULL,
+      attempts   INTEGER DEFAULT 1,
+      error      TEXT    DEFAULT NULL,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE(event_id, email, kind)
+    );
+    CREATE TABLE IF NOT EXISTS event_storytelling (
+      event_id   TEXT PRIMARY KEY,
+      text       TEXT NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
     CREATE TABLE IF NOT EXISTS reviews (
       id            INTEGER PRIMARY KEY AUTOINCREMENT,
       name          TEXT    NOT NULL,
@@ -64,7 +80,7 @@ export async function initDatabase() {
       ip_address    TEXT
     );
   `);
-  console.log("✅ Tables Turso prêtes (masterclass + academy + reviews)");
+  console.log("✅ Tables Turso prêtes (masterclass + rappels + academy + reviews)");
 }
 
 export async function insertRegistration(data) {
@@ -96,12 +112,51 @@ export async function countRegistrations(masterclassId) {
   return Number(result.rows[0].count);
 }
 
+/** Registration count of every event, in one query: { [eventId]: count }. */
+export async function countRegistrationsByEvent() {
+  const result = await db.execute("SELECT masterclass_id, COUNT(*) AS n FROM registrations GROUP BY masterclass_id");
+  return Object.fromEntries(result.rows.map((r) => [String(r.masterclass_id), Number(r.n)]));
+}
+
 export async function getRegistrantsByMasterclass(masterclassId) {
   const result = await db.execute({
-    sql:  "SELECT first_name, last_name, email FROM registrations WHERE masterclass_id = ?",
+    sql:  "SELECT first_name, last_name, email, confirmed_at FROM registrations WHERE masterclass_id = ?",
     args: [masterclassId],
   });
   return result.rows;
+}
+
+// ── Reminder log: one row per (event, registrant, reminder kind) ──
+/** { [email]: { status, attempts } } for one event and reminder kind. */
+export async function getReminderLog(eventId, kind) {
+  const result = await db.execute({
+    sql:  "SELECT email, status, attempts FROM reminder_logs WHERE event_id = ? AND kind = ?",
+    args: [eventId, kind],
+  });
+  return Object.fromEntries(result.rows.map((r) => [String(r.email), { status: String(r.status), attempts: Number(r.attempts) }]));
+}
+
+export async function recordReminder(eventId, email, kind, status, error = null) {
+  return db.execute({
+    sql: `INSERT INTO reminder_logs (event_id, email, kind, status, error) VALUES (?, ?, ?, ?, ?)
+          ON CONFLICT(event_id, email, kind) DO UPDATE SET
+            status = excluded.status, error = excluded.error,
+            attempts = reminder_logs.attempts + 1, updated_at = CURRENT_TIMESTAMP`,
+    args: [eventId, email, kind, status, error],
+  });
+}
+
+// ── Storytelling of past events (generated once, kept across restarts) ──
+export async function getStorytellingTexts() {
+  const result = await db.execute("SELECT event_id, text FROM event_storytelling");
+  return Object.fromEntries(result.rows.map((r) => [String(r.event_id), String(r.text)]));
+}
+
+export async function saveStorytelling(eventId, text) {
+  return db.execute({
+    sql:  "INSERT INTO event_storytelling (event_id, text) VALUES (?, ?) ON CONFLICT(event_id) DO UPDATE SET text = excluded.text",
+    args: [eventId, text],
+  });
 }
 
 export async function logEmail(regId, email, status, error) {

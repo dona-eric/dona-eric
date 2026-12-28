@@ -19,7 +19,7 @@ export default function Header({ lang }) {
     setOpen(false);
   }
 
-  const isActive = (p) => path === p || path.startsWith(`${p}/`);
+  const isActive = (item) => [item.path, ...(item.also || [])].some((p) => path === p || path.startsWith(`${p}/`));
 
   return (
     <header className="head">
@@ -32,7 +32,7 @@ export default function Header({ lang }) {
 
         <nav className="nav" aria-label={tr("Main", "Principale")}>
           {NAV.map((item) => (
-            <Link key={item.path} href={localePath(lang, item.path)} aria-current={isActive(item.path) ? "page" : undefined}>
+            <Link key={item.path} href={localePath(lang, item.path)} aria-current={isActive(item) ? "page" : undefined}>
               {tx(item.label)}
             </Link>
           ))}
@@ -65,7 +65,7 @@ export default function Header({ lang }) {
 
       <nav id="mnav" className="mnav" hidden={!open} aria-label={tr("Main", "Principale")}>
         {NAV.map((item, i) => (
-          <Link key={item.path} href={localePath(lang, item.path)} aria-current={isActive(item.path) ? "page" : undefined}>
+          <Link key={item.path} href={localePath(lang, item.path)} aria-current={isActive(item) ? "page" : undefined}>
             {tx(item.label)} <span>§{i + 1}</span>
           </Link>
         ))}
