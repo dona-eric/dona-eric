@@ -238,7 +238,7 @@ export const EDUCATION = [
   },
   { year: "2026", title: "AI Researcher", org: "AIMS South Africa & Google DeepMind", field: "Research Student" },
   { year: "2026", title: "Build RAG Agentic", org: "NVIDIA", field: "Agentic RAG · Vector Search" },
-  { year: "2026", title: "Machine Learning Engineer", org: "Isheero / DataCamp", field: "ML Engineering" },
+  { year: "2026", title: "Machine Learning Engineer", org: "Isheero & DataCamp", field: "ML Engineering" },
   {
     year: "2025",
     title: { en: "BSc in Physics", fr: "Licence en Physique" },
@@ -256,4 +256,48 @@ export const SOCIALS = [
   { label: "LinkedIn", value: "in/dona-erick", href: "https://linkedin.com/in/dona-erick" },
   { label: "GitHub", value: "dona-eric", href: "https://github.com/dona-eric" },
   { label: "Medium", value: "@koulodjiric", href: "https://medium.com/@koulodjiric" },
+];
+
+// Communities, shown on the About page. Add `href` to link a community's page.
+export const COMMUNITIES = [
+  {
+    name: "Ambassadeur des IndabaX Machine Learning Clubs du Bénin.",
+    role: { en: "Volunteer Ambassador", fr: "Ambassadeur bénévole" },
+    desc: {
+      en: "The Beninese chapter of IndabaX, the local editions of the Deep Learning Indaba that grow the machine-learning community across Africa.",
+      fr: "Le club béninois d'IndabaX, les éditions locales du Deep Learning Indaba qui font grandir la communauté du machine learning en Afrique.",
+    },
+  },
+  {
+    name: "Quantum Africa",
+    role: { en: "Member in Quantum Researcher Machine Learning", fr: "Membre" },
+    desc: {
+      en: "An African community around quantum science and technology. A physicist by training, this is where I keep a foot in the quantum world.",
+      fr: "Une communauté africaine autour des sciences et technologies quantiques. Physicien de formation, j'y garde un pied dans le quantique.",
+    },
+  },
+  {
+    name: "TekBot Robotics",
+    role: { en: "Active member", fr: "Membre actif" },
+    desc: {
+      en: "A robotics and electronics community in Benin, where AI meets hardware.",
+      fr: "Une communauté béninoise de robotique et d'électronique, là où l'IA rencontre le matériel.",
+    },
+  },
+];
+
+// Communities I took part in before (details in EXPERIENCES).
+export const PAST_COMMUNITIES = [
+  {
+    name: "Data Science Africa",
+    role: { en: "Speaker, 2025 summer school (Ibadan)", fr: "Intervenant, école d'été 2025 (Ibadan)" },
+  },
+  {
+    name: "Datum Africa",
+    role: { en: "Volunteer AI & Data Engineer, 2025–2026", fr: "AI & Data Engineer bénévole, 2025–2026" },
+  },
+  {
+    name: "Impact Hub Cotonou",
+    role: { en: "Mentor at the Communalthon hackathon, 2026", fr: "Mentor au hackathon Communalthon, 2026" },
+  },
 ];

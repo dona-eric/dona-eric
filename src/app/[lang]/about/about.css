@@ -16,3 +16,29 @@
   .ab-xp-when { flex-direction: row; align-items: center; }
 }
 @media (max-width: 760px) { .pj-hide { display: none; } }
+
+/* §2 Day to day */
+.ab-daily { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin-top: 12px; border-top: 2px solid var(--ink); }
+.ab-day { padding: 24px 28px 8px 0; }
+.ab-day + .ab-day { padding-left: 28px; border-left: 1px solid var(--rule); }
+.ab-day .subtitle { margin: 6px 0 12px; }
+.ab-day p { color: var(--ink-2); }
+.ab-next { padding: 12px 14px; background: var(--paper-2, rgba(0, 0, 0, 0.03)); border: 1px solid var(--rule); }
+.ab-next .status { margin-right: 6px; }
+.ab-links { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+
+/* §3 Communities */
+.ab-comm { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.ab-comm-card .subtitle { margin: 8px 0 10px; }
+.ab-comm-card .subtitle a { text-decoration: none; }
+.ab-comm-card p:last-child { margin-bottom: 0; color: var(--ink-2); }
+.ab-comm-card--own { border-style: dashed; }
+.ab-past { margin-top: 36px; }
+.ab-past ul { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; font-family: var(--sans); font-size: 0.95rem; }
+
+@media (max-width: 900px) {
+  .ab-daily { grid-template-columns: 1fr; }
+  .ab-day, .ab-day + .ab-day { padding: 22px 0 6px; border-left: 0; }
+  .ab-day + .ab-day { border-top: 1px solid var(--rule); }
+  .ab-comm { grid-template-columns: 1fr; }
+}

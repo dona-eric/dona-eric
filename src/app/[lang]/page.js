@@ -54,8 +54,8 @@ export default async function Home({ params }) {
             <p>
               {tr(
                 "I build statistical models and AI systems for decisions that matter: credit, insurance, air quality, public information. I state the assumptions, quantify the uncertainty, then ship the result as a service that runs in production.",
-                "Je construis des modèles statistiques et des systèmes d'IA pour des décisions qui comptent : crédit, assurance, qualité de l'air, information publique. Je pose les hypothèses, je quantifie l'incertitude, puis je livre le résultat comme un service qui tourne en production."
-              )}
+                "Je conçois des modèles statistiques et des systèmes d'IA pour des décisions critiques : poser les hypothèses, quantifier l'incertitude, déployer en production. "
+             )}
             </p>
             <p className="hm-keywords">
               <b>{tr("Keywords:", "Mots-clés :")}</b> {tr("statistical modelling", "modélisation statistique")} · machine learning · {tr("LLM agents", "agents LLM")} · RAG · MLOps
@@ -78,7 +78,7 @@ export default async function Home({ params }) {
         <figure className="plate hm-plate">
           <Portrait alt={tr("Portrait of Dona Eric KOULODJI", "Portrait de Dona Eric KOULODJI")} priority />
           <figcaption className="fig-cap">
-            <b>{tr("Plate I.", "Planche I.")}</b> {tr("The author, Cotonou. Replies within 24 hours.", "L'auteur, Cotonou. Réponse sous 24 heures.")}
+            <b>{tr("Plate I.", "")}</b> {tr("Dona Eric. Replies within 24 hours.", "Dona Eric, Réponse sous 24 heures.")}
           </figcaption>
         </figure>
       </header>
@@ -97,10 +97,10 @@ export default async function Home({ params }) {
             />
           </div>
           <figcaption className="fig-cap">
-            <b>{tr("Fig. 1 — How I work.", "Fig. 1 — Ma méthode.")}</b>{" "}
+            <b>{tr("Fig. 1 — How I work.", "Ma méthode:")}</b>{" "}
             {tr(
-              "Start from explicit assumptions (dashed), confront them with the data (red), and ship the updated belief together with its uncertainty (blue). Every project below follows this loop.",
-              "Partir d'hypothèses explicites (pointillés), les confronter aux données (rouge), puis livrer la croyance mise à jour avec son incertitude (bleu). Chaque projet ci-dessous suit cette boucle."
+              "Start from explicit assumptions, confront them with the data, and ship the updated belief together with its uncertainty. Every project below follows this loop.",
+              "Partir d'hypothèses explicites, les confronter aux données, puis livrer la croyance mise à jour avec son incertitude. Chaque projet ci-dessous suit cette boucle."
             )}
           </figcaption>
         </figure>
