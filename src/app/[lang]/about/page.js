@@ -159,7 +159,7 @@ export default async function About({ params }) {
       <Section num={3} name={tr("Communities", "Communautés")} id="communities">
         <h2 className="title">{tr("I don't build alone.", "Je ne construis pas seul.")}</h2>
         <p className="sec-intro">
-          {tr("The communities where I learn, contribute and give back.", "Les communautés où j'apprends, où je contribue et où je rends ce que j'ai reçu.")}
+          {tr("Where I learn, contribute and pass it on.", "Là où j'apprends, je contribue et je transmets.")}
         </p>
         <ul className="ab-comm">
           {COMMUNITIES.map((c) => (

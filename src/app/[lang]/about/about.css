@@ -29,7 +29,10 @@
 
 /* §3 Communities */
 .ab-comm { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
-.ab-comm-card .subtitle { margin: 8px 0 10px; }
+/* Each card spans 3 subgrid rows (role, name, description) so the rows line up across a row of cards. */
+.ab-comm-card { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; align-content: start; }
+.ab-comm-card > * { margin-top: 0; }
+.ab-comm-card .subtitle { margin: 8px 0 10px; align-self: start; }
 .ab-comm-card .subtitle a { text-decoration: none; }
 .ab-comm-card p:last-child { margin-bottom: 0; color: var(--ink-2); }
 .ab-comm-card--own { border-style: dashed; }
