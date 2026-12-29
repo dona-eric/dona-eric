@@ -6,20 +6,17 @@ import "../work.css";
 
 export async function generateMetadata({ params }) {
   const { lang } = await params;
-  const { tr } = makeT(lang);
+  const { t } = makeT(lang);
   return {
-    title: tr("Work — projects & case studies", "Travaux — projets & études de cas"),
-    description: tr(
-      "Statistics, machine learning, LLM agents and MLOps projects by Dona Eric KOULODJI: problem, method, results and public code for each one.",
-      "Projets de statistique, machine learning, agents LLM et MLOps de Dona Eric KOULODJI : problème, méthode, résultats et code public pour chacun."
-    ),
+    title: t("Travaux — projets & études de cas"),
+    description: t("Projets de statistique, machine learning, agents LLM et MLOps de Dona Eric KOULODJI : problème, méthode, résultats et code public pour chacun."),
     alternates: alternates(lang, "/projects"),
   };
 }
 
 export default async function Projects({ params }) {
   const { lang } = await params;
-  const { tr, tx } = makeT(lang);
+  const { t, tx } = makeT(lang);
   const inProd = PROJECTS.filter((p) => p.status === "production").length;
   const withDemo = PROJECTS.filter((p) => p.demo).length;
 
@@ -40,16 +37,13 @@ export default async function Projects({ params }) {
   return (
     <>
       <header className="wrap page-head">
-        <p className="label">§ {tr("Work", "Travaux")}</p>
-        <h1 className="display">{tr("Projects & case studies.", "Projets & études de cas.")}</h1>
+        <p className="label">§ {t("Travaux")}</p>
+        <h1 className="display">{t("Projets & études de cas.")}</h1>
         <p className="lead">
-          {tr(
-            `${PROJECTS.length} projects, ${inProd} in production and ${withDemo} with a live demo. Each one documents its problem, method and results, with the code on GitHub.`,
-            `${PROJECTS.length} projets, dont ${inProd} en production et ${withDemo} avec une démo en ligne. Chacun documente son problème, sa méthode et ses résultats, avec le code sur GitHub.`
-          )}
+          {t("{count} projets, dont {inProd} en production et {withDemo} avec une démo en ligne. Chacun documente son problème, sa méthode et ses résultats, avec le code sur GitHub.", { count: PROJECTS.length, inProd, withDemo })}
         </p>
       </header>
-      <Section num={1} name={tr("Index", "Index")} id="index" flush>
+      <Section num={1} name={t("Index")} id="index" flush>
         <ProjectsTable rows={rows} categories={categories} lang={lang} />
       </Section>
     </>

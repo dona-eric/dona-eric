@@ -5,11 +5,11 @@ import { localePath, makeT } from "@/lib/i18n";
 import CopyButton from "./CopyButton";
 
 export default function Footer({ lang }) {
-  const { tr, tx } = makeT(lang);
+  const { t, tx } = makeT(lang);
   const year = new Date().getFullYear();
   const bibtex = `@misc{koulodji${year},
   author = {${AUTHOR}},
-  title  = {${tr("Portfolio: statistics and deployed AI systems", "Portfolio : statistique et systèmes IA déployés")}},
+  title  = {${t("Portfolio : statistique et systèmes IA déployés")}},
   year   = {${year}},
   url    = {${SITE_URL}${localePath(lang, "/")}}
 }`;
@@ -19,16 +19,16 @@ export default function Footer({ lang }) {
       <div className="wrap">
         <div className="foot-grid">
           <div>
-            <p className="label">{tr("End matter", "Annexes")}</p>
+            <p className="label">{t("Annexes")}</p>
             <p className="small" style={{ marginTop: 12 }}>
-              {tr("Correspondence:", "Correspondance :")}
+              {t("Correspondance :")}
               <br />
               <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
             </p>
           </div>
 
           <div>
-            <h2>{tr("References", "Références")}</h2>
+            <h2>{t("Références", { context: "pied de page" })}</h2>
             <ol className="refs">
               {SOCIALS.map((s, i) => (
                 <li key={s.label}>
@@ -41,26 +41,26 @@ export default function Footer({ lang }) {
               <li>
                 <span className="ref-n">[{SOCIALS.length + 1}]</span>
                 <span>
-                  {tr("Curriculum vitae", "Curriculum vitae")}. <a href={CV_URL} target="_blank" rel="noopener noreferrer">PDF</a>
+                  {t("Curriculum vitae")}. <a href={CV_URL} target="_blank" rel="noopener noreferrer">PDF</a>
                 </span>
               </li>
             </ol>
           </div>
 
           <div>
-            <h2>{tr("Cite this page", "Citer cette page")}</h2>
+            <h2>{t("Citer cette page")}</h2>
             <pre className="cite">
               {bibtex}
               <span className="cite-copy">
-                <CopyButton text={bibtex} label={tr("Copy", "Copier")} done={tr("Copied", "Copié")} />
+                <CopyButton text={bibtex} label={t("Copier")} done={t("Copié")} />
               </span>
             </pre>
           </div>
         </div>
 
         <div className="foot-base">
-          <span>© {year} {AUTHOR} · Cotonou, {tr("Benin", "Bénin")}</span>
-          <nav aria-label={tr("Footer", "Pied de page")} style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
+          <span>© {year} {AUTHOR} · Cotonou, {t("Bénin")}</span>
+          <nav aria-label={t("Pied de page")} style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
             {NAV.map((n) => (
               <Link key={n.path} href={localePath(lang, n.path)} style={{ textDecoration: "none" }}>
                 {tx(n.label)}

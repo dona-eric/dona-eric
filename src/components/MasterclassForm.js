@@ -2,20 +2,22 @@
 
 import { useEffect, useRef, useState } from "react";
 import { request } from "@/lib/api";
+import { msg } from "@/lib/i18n";
 import { useLang } from "./LangProvider";
 
 // `value` stays in French so stored registrations remain consistent across languages.
+// The French label is also the value stored with the registration.
 const DOMAINS = [
-  ["Technologie & Informatique", "Technology & IT"], ["Finance & Banque", "Finance & Banking"], ["Santé & Médecine", "Health & Medicine"],
-  ["Éducation & Formation", "Education & Training"], ["Commerce & Vente", "Retail & Sales"], ["Marketing & Communication", "Marketing & Communication"],
-  ["Agriculture & Agroalimentaire", "Agriculture & Food"], ["Droit & Juridique", "Law & Legal"], ["Administration & Gouvernance", "Public administration & Governance"],
-  ["ONG & Humanitaire", "NGOs & Humanitarian"], ["Arts & Culture", "Arts & Culture"], ["Entrepreneuriat", "Entrepreneurship"], ["Autre", "Other"],
+  msg("Technologie & Informatique"), msg("Finance & Banque"), msg("Santé & Médecine"),
+  msg("Éducation & Formation"), msg("Commerce & Vente"), msg("Marketing & Communication"),
+  msg("Agriculture & Agroalimentaire"), msg("Droit & Juridique"), msg("Administration & Gouvernance"),
+  msg("ONG & Humanitaire"), msg("Arts & Culture"), msg("Entrepreneuriat"), msg("Autre"),
 ];
 const EMPTY = { first_name: "", last_name: "", email: "", profession: "", domain: "", message: "" };
 const checkable = (email) => email.includes("@") && email.includes(".");
 
 export default function MasterclassForm({ masterclass }) {
-  const { lang, tr } = useLang();
+  const { t, tx } = useLang();
   const reqs = masterclass.prerequisites;
   const [fields, setFields] = useState(EMPTY);
   const [checked, setChecked] = useState([]);
@@ -58,13 +60,13 @@ export default function MasterclassForm({ masterclass }) {
   const submit = async (e) => {
     e.preventDefault();
     const err = {};
-    if (!fields.first_name.trim()) err.first_name = tr("First name required", "Prénom requis");
-    if (!fields.last_name.trim()) err.last_name = tr("Last name required", "Nom requis");
-    if (!fields.email.includes("@")) err.email = tr("Invalid email", "Email invalide");
-    if (emailStatus === "taken") err.email = tr("This email is already registered", "Cet email est déjà inscrit");
-    if (!fields.profession.trim()) err.profession = tr("Profession required", "Profession requise");
-    if (!fields.domain) err.domain = tr("Field required", "Domaine requis");
-    if (checked.length < reqs.length) err.prerequisites = tr("Please confirm the prerequisites", "Confirmez les prérequis");
+    if (!fields.first_name.trim()) err.first_name = t("Prénom requis");
+    if (!fields.last_name.trim()) err.last_name = t("Nom requis");
+    if (!fields.email.includes("@")) err.email = t("Email invalide");
+    if (emailStatus === "taken") err.email = t("Cet email est déjà inscrit");
+    if (!fields.profession.trim()) err.profession = t("Profession requise");
+    if (!fields.domain) err.domain = t("Domaine requis");
+    if (checked.length < reqs.length) err.prerequisites = t("Confirmez les prérequis");
     setErrors(err);
     if (Object.keys(err).length) return;
 
@@ -75,24 +77,23 @@ export default function MasterclassForm({ masterclass }) {
       loadSeats();
     } catch (ex) {
       const byCode = {
-        DUPLICATE_EMAIL: tr("You are already registered with this email.", "Vous êtes déjà inscrit(e) avec cet email."),
-        REGISTRATIONS_CLOSED: tr("Registration is closed for this event.", "Les inscriptions sont closes pour cet événement."),
-        NO_SEATS: tr("All seats are taken. Sorry!", "Toutes les places sont prises. Désolé !"),
-        TOO_MANY_REQUESTS: tr("Too many attempts. Please try again in a few minutes.", "Trop de tentatives. Réessayez dans quelques minutes."),
+        DUPLICATE_EMAIL: t("Vous êtes déjà inscrit(e) avec cet email."),
+        REGISTRATIONS_CLOSED: t("Les inscriptions sont closes pour cet événement."),
+        NO_SEATS: t("Toutes les places sont prises. Désolé !"),
+        TOO_MANY_REQUESTS: t("Trop de tentatives. Réessayez dans quelques minutes."),
       };
-      setState({ status: "error", error: byCode[ex.code] || ex.message || tr("Could not reach the server.", "Impossible de contacter le serveur."), emailSent: null, title: "" });
+      setState({ status: "error", error: byCode[ex.code] || ex.message || t("Impossible de contacter le serveur."), emailSent: null, title: "" });
     }
   };
 
   if (state.status === "success") {
     return (
       <div role="status" style={{ marginTop: 16 }}>
-        <p className="label" style={{ color: "var(--green)" }}>{tr("Registration confirmed", "Inscription confirmée")}</p>
-        <p>{tr("Your registration for ", "Votre inscription à ")}<b>{state.title}</b>{tr(" is confirmed.", " est confirmée.")}</p>
+        <p className="label" style={{ color: "var(--green)" }}>{t("Inscription confirmée")}</p>
+        <p>{t("Votre inscription à ")}<b>{state.title}</b>{t(" est confirmée.")}</p>
         {state.emailSent === false && (
           <p className="alert alert--info">
-            {tr("The confirmation email could not be sent right now; we will send it again shortly. If it has not arrived before the event, write to ",
-              "L'email de confirmation n'a pas pu partir pour l'instant ; nous le renverrons très vite. S'il n'est pas arrivé avant l'événement, écrivez à ")}
+            {t("L'email de confirmation n'a pas pu partir pour l'instant ; nous le renverrons très vite. S'il n'est pas arrivé avant l'événement, écrivez à ")}
             <b>dtech.afrik@gmail.com</b>.
           </p>
         )}
@@ -112,32 +113,32 @@ export default function MasterclassForm({ masterclass }) {
     <form className="form" onSubmit={submit} noValidate style={{ marginTop: 16 }}>
       {seats && (
         <p className={`alert ${seats.isFull || seats.remaining <= 5 ? "alert--error" : "alert--info"}`}>
-          {seats.isFull ? tr("Event full", "Événement complet") : tr(`${seats.remaining} seats left`, `${seats.remaining} places restantes`)}
+          {seats.isFull ? t("Événement complet") : t("{remaining} places restantes", { remaining: seats.remaining })}
         </p>
       )}
       <div className="form-row">
-        {field("first_name", tr("First name *", "Prénom *"), { autoComplete: "given-name" })}
-        {field("last_name", tr("Last name *", "Nom *"), { autoComplete: "family-name" })}
+        {field("first_name", t("Prénom *"), { autoComplete: "given-name" })}
+        {field("last_name", t("Nom *"), { autoComplete: "family-name" })}
       </div>
-      {field("email", tr("Work email *", "Email professionnel *"), { type: "email", autoComplete: "email" })}
-      {emailStatus === "checking" && <span className="field-hint">{tr("Checking…", "Vérification…")}</span>}
-      {emailStatus === "taken" && !errors.email && <span className="field-error">{tr("This email is already registered", "Cet email est déjà inscrit")}</span>}
-      {field("profession", "Profession *", { placeholder: tr("e.g. Data Engineer", "ex. Data Engineer") })}
+      {field("email", t("Email professionnel *"), { type: "email", autoComplete: "email" })}
+      {emailStatus === "checking" && <span className="field-hint">{t("Vérification…")}</span>}
+      {emailStatus === "taken" && !errors.email && <span className="field-error">{t("Cet email est déjà inscrit")}</span>}
+      {field("profession", "Profession *", { placeholder: t("ex. Data Engineer") })}
       <div className="field">
-        <label htmlFor="mc-domain">{tr("Field *", "Domaine *")}</label>
+        <label htmlFor="mc-domain">{t("Domaine *")}</label>
         <select id="mc-domain" name="domain" value={fields.domain} onChange={set} aria-invalid={!!errors.domain}>
-          <option value="">{tr("Select", "Sélectionnez")}</option>
-          {DOMAINS.map(([fr, en]) => <option key={fr} value={fr}>{lang === "fr" ? fr : en}</option>)}
+          <option value="">{t("Sélectionnez")}</option>
+          {DOMAINS.map((d) => <option key={d.fr} value={d.fr}>{tx(d)}</option>)}
         </select>
         {errors.domain && <span className="field-error">{errors.domain}</span>}
       </div>
       <div className="field">
-        <label htmlFor="mc-message">{tr("A question for the instructor? (optional)", "Une question pour l'instructeur ? (facultatif)")}</label>
+        <label htmlFor="mc-message">{t("Une question pour l'instructeur ? (facultatif)")}</label>
         <textarea id="mc-message" name="message" value={fields.message} onChange={set} rows={3} style={{ minHeight: 90 }} />
       </div>
       {reqs.length > 0 && (
         <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
-          <legend className="field-label" style={{ marginBottom: 8 }}>{tr("Prerequisites *", "Prérequis *")}</legend>
+          <legend className="field-label" style={{ marginBottom: 8 }}>{t("Prérequis *")}</legend>
           {reqs.map((r) => (
             <label key={r} className="check"><input type="checkbox" checked={checked.includes(r)} onChange={() => toggle(r)} /> {r}</label>
           ))}
@@ -146,7 +147,7 @@ export default function MasterclassForm({ masterclass }) {
       )}
       {state.status === "error" && <p className="alert alert--error" role="alert">{state.error}</p>}
       <button type="submit" className="btn btn--ink" disabled={state.status === "loading" || seats?.isFull || emailStatus === "taken"}>
-        {state.status === "loading" ? tr("Registering…", "Inscription…") : tr("Confirm my registration", "Confirmer mon inscription")}
+        {state.status === "loading" ? t("Inscription…") : t("Confirmer mon inscription")}
       </button>
     </form>
   );

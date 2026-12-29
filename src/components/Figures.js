@@ -64,10 +64,10 @@ export function BayesPlot({ labels }) {
 
   return (
     <Svg w={w} h={h} title={labels.title}>
-      {[-4, -2, 0, 2, 4].map((t) => (
-        <g key={t}>
-          <line className="tick" x1={x(t)} x2={x(t)} y1={h - 44} y2={h - 38} />
-          <text x={x(t)} y={h - 20} textAnchor="middle">{t}</text>
+      {[-4, -2, 0, 2, 4].map((tick) => (
+        <g key={tick}>
+          <line className="tick" x1={x(tick)} x2={x(tick)} y1={h - 44} y2={h - 38} />
+          <text x={x(tick)} y={h - 20} textAnchor="middle">{tick}</text>
         </g>
       ))}
       <path className="axis" d={`M40 ${h - 44}H${w - 40}`} />
@@ -283,20 +283,20 @@ function Agent({ t }) {
 const KINDS = { retrieval: Retrieval, confusion: Confusion, shap: Shap, load: Load, series: Series, clusters: Clusters, drift: Drift, agent: Agent };
 
 /** Labels for every figure kind, in one language. */
-export function figureText(tr) {
+export function figureText(t) {
   return {
-    retrieval: { title: tr("Nearest-neighbour retrieval in embedding space", "Recherche des plus proches voisins dans l'espace des embeddings"), x: tr("dim 1", "dim 1"), y: tr("dim 2", "dim 2"), query: tr("query", "requête") },
-    confusion: { title: tr("Confusion matrix", "Matrice de confusion"), predicted: tr("predicted", "prédit"), actual: tr("actual", "réel"), tp: tr("hit", "vrai +"), fn: tr("miss", "faux −"), fp: tr("false alarm", "faux +"), tn: tr("correct", "vrai −"), real: tr("real", "vraie"), fake: tr("fake", "fausse") },
-    shap: { title: tr("SHAP contributions to one credit decision", "Contributions SHAP à une décision de crédit"), features: tr("debt ratio|income|late payments|seniority|age|loan term", "taux d'endettement|revenu|retards|ancienneté|âge|durée du prêt").split("|"), up: tr("→ higher risk", "→ risque plus élevé"), down: tr("lower risk ←", "risque plus faible ←") },
-    load: { title: tr("Weekly training load with deload weeks", "Charge d'entraînement hebdomadaire avec semaines de décharge"), x: tr("week", "semaine"), y: tr("load", "charge"), deload: tr("deload", "décharge") },
-    series: { title: tr("Air-quality index: observations and forecast", "Indice de qualité de l'air : observations et prévision"), x: tr("days", "jours"), threshold: tr("unhealthy for sensitive groups", "malsain pour les personnes sensibles"), forecast: tr("forecast ± interval", "prévision ± intervalle") },
-    clusters: { title: tr("Document embeddings grouped by topic", "Embeddings de documents regroupés par thème"), topics: tr("contracts|reports|regulation", "contrats|rapports|réglementation").split("|") },
-    drift: { title: tr("Feature distribution: training vs. production", "Distribution d'une variable : entraînement vs production"), x: tr("feature value", "valeur de la variable"), y: tr("density", "densité"), train: tr("training", "entraînement"), prod: tr("production", "production"), alert: tr("drift detected", "dérive détectée") },
-    agent: { title: tr("Agent graph: plan, retrieve, act, answer", "Graphe d'agent : planifier, chercher, agir, répondre"), nodes: tr("question|planner|retrieval|tools|answer", "question|planificateur|recherche|outils|réponse").split("|") },
+    retrieval: { title: t("Recherche des plus proches voisins dans l'espace des embeddings"), x: t("dim 1"), y: t("dim 2"), query: t("requête") },
+    confusion: { title: t("Matrice de confusion"), predicted: t("prédit"), actual: t("réel"), tp: t("vrai +"), fn: t("faux −"), fp: t("faux +"), tn: t("vrai −"), real: t("vraie"), fake: t("fausse") },
+    shap: { title: t("Contributions SHAP à une décision de crédit"), features: t("taux d'endettement|revenu|retards|ancienneté|âge|durée du prêt").split("|"), up: t("→ risque plus élevé"), down: t("risque plus faible ←") },
+    load: { title: t("Charge d'entraînement hebdomadaire avec semaines de décharge"), x: t("semaine"), y: t("charge"), deload: t("décharge") },
+    series: { title: t("Indice de qualité de l'air : observations et prévision"), x: t("jours"), threshold: t("malsain pour les personnes sensibles"), forecast: t("prévision ± intervalle") },
+    clusters: { title: t("Embeddings de documents regroupés par thème"), topics: t("contrats|rapports|réglementation").split("|") },
+    drift: { title: t("Distribution d'une variable : entraînement vs production"), x: t("valeur de la variable"), y: t("densité"), train: t("entraînement"), prod: t("production"), alert: t("dérive détectée") },
+    agent: { title: t("Graphe d'agent : planifier, chercher, agir, répondre"), nodes: t("question|planificateur|recherche|outils|réponse").split("|") },
   };
 }
 
-/** The schematic figure of a project. `labels` comes from figureText(tr)[project.figure]. */
+/** The schematic figure of a project. `labels` comes from figureText(t)[project.figure]. */
 export function ProjectPlot({ project, labels }) {
   const Kind = KINDS[project.figure];
   if (!Kind) return null;

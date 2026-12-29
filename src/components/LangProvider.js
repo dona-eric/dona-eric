@@ -10,5 +10,5 @@ export function LangProvider({ lang, children }) {
   return <LangContext.Provider value={value}>{children}</LangContext.Provider>;
 }
 
-/** { lang, tr, tx } in client components. */
+/** { lang, t, tx } in client components. */
 export const useLang = () => useContext(LangContext);

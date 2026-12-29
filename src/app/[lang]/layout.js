@@ -19,12 +19,9 @@ export const dynamicParams = false;
 
 export async function generateMetadata({ params }) {
   const { lang } = await params;
-  const { tr, tx } = makeT(lang);
+  const { t, tx } = makeT(lang);
   const title = `${AUTHOR} — ${tx(ROLE)}`;
-  const description = tr(
-    "Statistician & AI Engineer at Becotrac (Re) Assurances. Statistical modelling, machine learning, LLM agents and MLOps: deployed projects, public code and CV.",
-    "Statisticien & AI Engineer chez Becotrac (Re) Assurances. Modélisation statistique, machine learning, agents LLM et MLOps : projets déployés, code public et CV."
-  );
+  const description = t("Statisticien & AI Engineer chez Becotrac (Re) Assurances. Modélisation statistique, machine learning, agents LLM et MLOps : projets déployés, code public et CV.");
   return {
     metadataBase: new URL(SITE_URL),
     title: { default: title, template: `%s — ${AUTHOR}` },
@@ -57,7 +54,7 @@ const themeScript = `(function(){try{var t=localStorage.getItem("theme");if(t!==
 export default async function RootLayout({ children, params }) {
   const { lang } = await params;
   if (!hasLocale(lang)) notFound();
-  const { tr } = makeT(lang);
+  const { t } = makeT(lang);
 
   return (
     <html lang={lang} className={`${serif.variable} ${sans.variable} ${mono.variable}`} suppressHydrationWarning>
@@ -72,7 +69,7 @@ export default async function RootLayout({ children, params }) {
           <iframe src={`https://www.googletagmanager.com/ns.html?id=${GTM_ID}`} height="0" width="0" style={{ display: "none", visibility: "hidden" }} title="GTM" />
         </noscript>
         <LangProvider lang={lang}>
-          <a className="skip" href="#content">{tr("Skip to content", "Aller au contenu")}</a>
+          <a className="skip" href="#content">{t("Aller au contenu")}</a>
           <Header lang={lang} />
           <main id="content">{children}</main>
           <Footer lang={lang} />

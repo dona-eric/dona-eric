@@ -7,7 +7,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "translate": "node scripts/translate.mjs",
+    "i18n:check": "node scripts/translate.mjs --check"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",

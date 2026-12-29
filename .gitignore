@@ -32,3 +32,6 @@ Backend/env/
 .next/
 out/
 next-env.d.ts
+
+# Local secrets (GEMINI_API_KEY for npm run translate)
+.env*.local

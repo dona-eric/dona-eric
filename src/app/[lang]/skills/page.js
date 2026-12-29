@@ -6,20 +6,17 @@ import { alternates, localePath, makeT } from "@/lib/i18n";
 
 export async function generateMetadata({ params }) {
   const { lang } = await params;
-  const { tr } = makeT(lang);
+  const { t } = makeT(lang);
   return {
-    title: tr("Methods & tools", "Méthodes & outils"),
-    description: tr(
-      "Statistics, machine learning, LLM/RAG agents and MLOps: the methods and tools Dona Eric KOULODJI uses to ship AI systems.",
-      "Statistique, machine learning, agents LLM/RAG et MLOps : les méthodes et outils qu'utilise Dona Eric KOULODJI pour livrer des systèmes IA."
-    ),
+    title: t("Méthodes & outils"),
+    description: t("Statistique, machine learning, agents LLM/RAG et MLOps : les méthodes et outils qu'utilise Dona Eric KOULODJI pour livrer des systèmes IA."),
     alternates: alternates(lang, "/skills"),
   };
 }
 
 export default async function Skills({ params }) {
   const { lang } = await params;
-  const { tr, tx } = makeT(lang);
+  const { t, tx } = makeT(lang);
   // How often each tool appears in a project stack: evidence, not self-assessment.
   const usage = TOOLS.map((tool) => ({
     tool,
@@ -30,19 +27,18 @@ export default async function Skills({ params }) {
   return (
     <>
       <header className="wrap page-head">
-        <p className="label">§ {tr("Methods", "Méthodes")}</p>
-        <h1 className="display">{tr("Methods & tools, from inference to production.", "Méthodes & outils, de l'inférence à la production.")}</h1>
+        <p className="label">§ {t("Méthodes")}</p>
+        <h1 className="display">{t("Méthodes & outils, de l'inférence à la production.")}</h1>
         <p className="lead">
-          {tr("Beyond algorithms: the tools that turn a research prototype into a product that stays available to its users.",
-            "Au-delà des algorithmes : les outils qui transforment un prototype de recherche en produit qui reste disponible pour ses utilisateurs.")}
+          {t("Au-delà des algorithmes : les outils qui transforment un prototype de recherche en produit qui reste disponible pour ses utilisateurs.")}
         </p>
       </header>
 
-      <Section num={1} name={tr("Skill families", "Familles de compétences")} id="families" flush>
+      <Section num={1} name={t("Familles de compétences")} id="families" flush>
         <div className="tbl-wrap">
           <table className="tbl">
-            <caption><b>{tr("Table 4.", "Tableau 4.")}</b> {tr("What I ship with, by family.", "Ce avec quoi je livre, par famille.")}</caption>
-            <thead><tr><th style={{ width: "28%" }}>{tr("Family", "Famille")}</th><th>{tr("Methods and tools", "Méthodes et outils")}</th></tr></thead>
+            <caption><b>{t("Tableau 4.")}</b> {t("Ce avec quoi je livre, par famille.")}</caption>
+            <thead><tr><th style={{ width: "28%" }}>{t("Famille")}</th><th>{t("Méthodes et outils")}</th></tr></thead>
             <tbody>
               {SKILL_FAMILIES.map((f, i) => (
                 <tr key={f.id}>
@@ -55,11 +51,10 @@ export default async function Skills({ params }) {
         </div>
       </Section>
 
-      <Section num={2} name={tr("Evidence", "Preuves")} id="evidence">
-        <h2 className="title">{tr("Tools, counted in shipped projects.", "Des outils, comptés dans les projets livrés.")}</h2>
+      <Section num={2} name={t("Preuves")} id="evidence">
+        <h2 className="title">{t("Des outils, comptés dans les projets livrés.")}</h2>
         <p className="sec-intro">
-          {tr("Rather than self-rated skill bars: how many portfolio projects use each tool.",
-            "Plutôt que des barres de compétence auto-évaluées : le nombre de projets du portfolio qui utilisent chaque outil.")}
+          {t("Plutôt que des barres de compétence auto-évaluées : le nombre de projets du portfolio qui utilisent chaque outil.")}
         </p>
         <figure className="fig">
           <ul className="sk-bars">
@@ -72,22 +67,21 @@ export default async function Skills({ params }) {
             ))}
           </ul>
           <figcaption className="fig-cap">
-            <b>Fig. 1.</b> {tr(`Number of projects (out of ${PROJECTS.length}) whose stack includes each tool.`, `Nombre de projets (sur ${PROJECTS.length}) dont la stack inclut chaque outil.`)}
+            <b>Fig. 1.</b> {t("Nombre de projets (sur {count}) dont la stack inclut chaque outil.", { count: PROJECTS.length })}
           </figcaption>
         </figure>
         <p className="small" style={{ marginTop: 28 }}>
-          <b className="sans">{tr("Also used:", "Utilisés aussi :")}</b>{" "}
-          <span className="kw">{TOOLS.filter((t) => !usage.some((u) => u.tool === t)).join(" · ")}</span>
+          <b className="sans">{t("Utilisés aussi :")}</b>{" "}
+          <span className="kw">{TOOLS.filter((tool) => !usage.some((u) => u.tool === tool)).join(" · ")}</span>
         </p>
       </Section>
 
-      <Section num={3} name={tr("Teaching", "Enseignement")} id="teaching">
-        <h2 className="title">{tr("What I teach.", "Ce que j'enseigne.")}</h2>
+      <Section num={3} name={t("Enseignement")} id="teaching">
+        <h2 className="title">{t("Ce que j'enseigne.")}</h2>
         <p className="sec-intro">
-          {tr("The same tools, taught hands-on through MLAcademy masterclasses and bootcamps.",
-            "Les mêmes outils, enseignés par la pratique dans les masterclasses et bootcamps MLAcademy.")}
+          {t("Les mêmes outils, enseignés par la pratique dans les masterclasses et bootcamps MLAcademy.")}
         </p>
-        <ul className="kw-list" style={{ fontSize: "1rem" }}>{TAUGHT.map((t) => <li key={t}>{t}</li>)}</ul>
+        <ul className="kw-list" style={{ fontSize: "1rem" }}>{TAUGHT.map((item) => <li key={item}>{item}</li>)}</ul>
         <p style={{ marginTop: 28 }}>
           <Link href={localePath(lang, "/academy")} className="link-arrow">MLAcademy →</Link>
         </p>

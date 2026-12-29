@@ -11,44 +11,40 @@ export const revalidate = 300;
 
 export async function generateMetadata({ params }) {
   const { lang } = await params;
-  const { tr } = makeT(lang);
+  const { t } = makeT(lang);
   return {
-    title: tr("Live sessions — webinars & masterclasses", "Sessions en direct — webinaires & masterclasses"),
-    description: tr(
-      "Free MLAcademy webinars and masterclasses on data science, machine learning and AI, in French. Register in one minute.",
-      "Webinaires et masterclasses MLAcademy gratuits en data science, machine learning et IA, en français. Inscription en une minute."
-    ),
+    title: t("Sessions en direct — webinaires & masterclasses"),
+    description: t("Webinaires et masterclasses MLAcademy gratuits en data science, machine learning et IA, en français. Inscription en une minute."),
     alternates: alternates(lang, "/webinars"),
   };
 }
 
 export default async function Webinars({ params }) {
   const { lang } = await params;
-  const { tr } = makeT(lang);
+  const { t } = makeT(lang);
   const { INSTRUCTOR } = academyContent(lang);
   const { upcoming, past } = await getEvents({ pastLimit: 12 });
 
   const part = (mc, opts) =>
     mc.startsAt ? new Date(mc.startsAt).toLocaleDateString(dateLocale(lang), { timeZone: EVENT_TIME_ZONE, ...opts }).replace(".", "") : "";
-  const type = (mc) => (mc.type === "webinaire" ? tr("Webinar", "Webinaire") : "Masterclass");
+  const type = (mc) => (mc.type === "webinaire" ? t("Webinaire") : "Masterclass");
   const status = (mc) =>
-    mc.isCancelled ? { cls: "status--wip", text: tr("Cancelled", "Annulé") }
-      : mc.isFull ? { cls: "status--wip", text: tr("Full", "Complet") }
-        : mc.isOpen ? { cls: "status--live", text: tr("Open", "Ouvert") }
-          : { cls: "status--wip", text: tr("Date to be announced", "Date à venir") };
+    mc.isCancelled ? { cls: "status--wip", text: t("Annulé") }
+      : mc.isFull ? { cls: "status--wip", text: t("Complet") }
+        : mc.isOpen ? { cls: "status--live", text: t("Ouvert") }
+          : { cls: "status--wip", text: t("Date à venir") };
 
   return (
     <>
       <header className="wrap page-head">
-        <p className="label">§ MLAcademy · {tr("Live sessions", "Sessions en direct")}</p>
-        <h1 className="display">{tr("Upcoming ", "Les prochains ")}<em>{tr("live sessions.", "directs.")}</em></h1>
+        <p className="label">§ MLAcademy · {t("Sessions en direct")}</p>
+        <h1 className="display">{t("Les prochains ")}<em>{t("directs.")}</em></h1>
         <p className="lead">
-          {tr("Free webinars and masterclasses on data science, machine learning and AI, in French. Register in one minute: the access link arrives by email, with a reminder before it starts.",
-            "Webinaires et masterclasses gratuits en data science, machine learning et IA, en français. Inscrivez-vous en une minute : le lien d'accès arrive par email, avec un rappel avant le début.")}
+          {t("Webinaires et masterclasses gratuits en data science, machine learning et IA, en français. Inscrivez-vous en une minute : le lien d'accès arrive par email, avec un rappel avant le début.")}
         </p>
       </header>
 
-      <Section num={1} name={tr("Upcoming", "À venir")} id="upcoming" flush>
+      <Section num={1} name={t("À venir", { context: "section" })} id="upcoming" flush>
         {upcoming.length ? (
           <ol className="wb-list">
             {upcoming.map((mc) => {
@@ -63,7 +59,7 @@ export default async function Webinars({ params }) {
                         <span className="wb-d">{part(mc, { day: "numeric" })}</span>
                         <span className="wb-m">{part(mc, { month: "short" })}</span>
                       </>
-                    ) : <span className="wb-wd">{tr("TBA", "À venir")}</span>}
+                    ) : <span className="wb-wd">{t("À venir", { context: "date courte" })}</span>}
                   </time>
                   <div className="wb-body">
                     <p className="label">{[type(mc), mc.time && `${mc.time} (Cotonou)`, mc.duration].filter(Boolean).join(" · ")}</p>
@@ -73,7 +69,7 @@ export default async function Webinars({ params }) {
                   <div className="wb-cta">
                     <span className={`status ${s.cls}`}>{s.text}</span>
                     <Link href={href} className={`btn btn--sm${mc.isOpen && !mc.isFull ? " btn--ink" : ""}`}>
-                      {mc.isOpen && !mc.isFull ? tr("Register", "S'inscrire") : tr("Details", "Détails")} <span className="arrow">→</span>
+                      {mc.isOpen && !mc.isFull ? t("S'inscrire") : t("Détails")} <span className="arrow">→</span>
                     </Link>
                   </div>
                 </li>
@@ -82,18 +78,18 @@ export default async function Webinars({ params }) {
           </ol>
         ) : (
           <p className="empty">
-            {tr("No session is scheduled right now. Replays of past sessions are on YouTube.", "Aucune session n'est programmée pour le moment. Les replays des sessions passées sont sur YouTube.")}{" "}
+            {t("Aucune session n'est programmée pour le moment. Les replays des sessions passées sont sur YouTube.")}{" "}
             <a href={INSTRUCTOR.socials.youtube} target="_blank" rel="noopener noreferrer">YouTube ↗</a>
           </p>
         )}
       </Section>
 
       {past.length > 0 && (
-        <Section num={2} name={tr("Past", "Passées")} id="past">
+        <Section num={2} name={t("Passées")} id="past">
           <div className="tbl-wrap">
             <table className="tbl">
-              <caption><b>{tr("Table 1.", "Tableau 1.")}</b> {tr("Latest sessions.", "Dernières sessions.")}</caption>
-              <thead><tr><th>Date</th><th>Session</th><th className="r">{tr("Participants", "Participants")}</th></tr></thead>
+              <caption><b>{t("Tableau 1.")}</b> {t("Dernières sessions.")}</caption>
+              <thead><tr><th>Date</th><th>Session</th><th className="r">{t("Participants")}</th></tr></thead>
               <tbody>
                 {past.map((mc) => (
                   <tr key={mc.id}>

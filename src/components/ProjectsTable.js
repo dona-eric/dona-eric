@@ -7,14 +7,14 @@ import { localePath } from "@/lib/i18n";
 import { useLang } from "./LangProvider";
 
 export default function ProjectsTable({ rows, categories, lang }) {
-  const { tr } = useLang();
+  const { t } = useLang();
   const router = useRouter();
   const [cat, setCat] = useState("all");
   const shown = cat === "all" ? rows : rows.filter((r) => r.category === cat);
 
   return (
     <>
-      <div className="pj-filter" role="group" aria-label={tr("Filter by domain", "Filtrer par domaine")}>
+      <div className="pj-filter" role="group" aria-label={t("Filtrer par domaine")}>
         {categories.map((c) => {
           const n = c.id === "all" ? rows.length : rows.filter((r) => r.category === c.id).length;
           if (!n) return null;
@@ -29,16 +29,16 @@ export default function ProjectsTable({ rows, categories, lang }) {
       <div className="tbl-wrap">
         <table className="tbl pj-tbl">
           <caption>
-            <b>{tr("Table 2.", "Tableau 2.")}</b> {tr("Projects, most recent first.", "Projets, du plus récent au plus ancien.")}{" "}
+            <b>{t("Tableau 2.")}</b> {t("Projets, du plus récent au plus ancien.")}{" "}
             <span className="muted">n = {shown.length}</span>
           </caption>
           <thead>
             <tr>
               <th className="pj-n">#</th>
-              <th>{tr("Project", "Projet")}</th>
-              <th className="pj-hide">{tr("Stack", "Stack")}</th>
-              <th>{tr("Status", "Statut")}</th>
-              <th className="r">{tr("Links", "Liens")}</th>
+              <th>{t("Projet")}</th>
+              <th className="pj-hide">{t("Stack")}</th>
+              <th>{t("Statut")}</th>
+              <th className="r">{t("Liens")}</th>
             </tr>
           </thead>
           <tbody>
@@ -56,7 +56,7 @@ export default function ProjectsTable({ rows, categories, lang }) {
                   <td><span className={`status status--${r.status}`}>{r.statusLabel}</span></td>
                   <td className="r pj-links">
                     <a href={r.github} target="_blank" rel="noopener noreferrer">Code ↗</a>
-                    {r.demo && <a href={r.demo} target="_blank" rel="noopener noreferrer">{tr("Demo", "Démo")} ↗</a>}
+                    {r.demo && <a href={r.demo} target="_blank" rel="noopener noreferrer">{t("Démo", { context: "tableau" })} ↗</a>}
                   </td>
                 </tr>
               );

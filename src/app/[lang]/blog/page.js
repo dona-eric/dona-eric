@@ -8,13 +8,10 @@ export const revalidate = 3600;
 
 export async function generateMetadata({ params }) {
   const { lang } = await params;
-  const { tr } = makeT(lang);
+  const { t } = makeT(lang);
   return {
-    title: tr("Writing, books & events", "Écrits, livres & événements"),
-    description: tr(
-      "Articles on RAG, machine learning and data architecture, digital books and past MLAcademy events by Dona Eric KOULODJI.",
-      "Articles sur le RAG, le machine learning et l'architecture de données, livres numériques et événements MLAcademy passés de Dona Eric KOULODJI."
-    ),
+    title: t("Écrits, livres & événements"),
+    description: t("Articles sur le RAG, le machine learning et l'architecture de données, livres numériques et événements MLAcademy passés de Dona Eric KOULODJI."),
     alternates: alternates(lang, "/blog"),
   };
 }
@@ -23,22 +20,21 @@ const year = (ts) => new Date((ts > 1e12 ? ts : ts * 1000)).getFullYear();
 
 export default async function Blog({ params }) {
   const { lang } = await params;
-  const { tr } = makeT(lang);
+  const { t } = makeT(lang);
   const [posts, products, { past }] = await Promise.all([getPosts(), getProducts(), getEvents({ pastLimit: 12 })]);
   const sorted = [...posts].sort((a, b) => (b.pub_date || 0) - (a.pub_date || 0));
 
   return (
     <>
       <header className="wrap page-head">
-        <p className="label">§ {tr("Writing", "Écrits")}</p>
-        <h1 className="display">{tr("Writing, books & events.", "Écrits, livres & événements.")}</h1>
+        <p className="label">§ {t("Écrits")}</p>
+        <h1 className="display">{t("Écrits, livres & événements.")}</h1>
         <p className="lead">
-          {tr("Articles on RAG systems, machine learning and data architecture, published on Medium; digital books; and what happened at past MLAcademy events.",
-            "Des articles sur les systèmes RAG, le machine learning et l'architecture de données, publiés sur Medium ; des livres numériques ; et le bilan des événements MLAcademy passés.")}
+          {t("Des articles sur les systèmes RAG, le machine learning et l'architecture de données, publiés sur Medium ; des livres numériques ; et le bilan des événements MLAcademy passés.")}
         </p>
       </header>
 
-      <Section num={1} name={tr("Bibliography", "Bibliographie")} id="articles" flush>
+      <Section num={1} name={t("Bibliographie")} id="articles" flush>
         <ol className="bib">
           {sorted.map((p, i) => (
             <li key={p.id || p.url}>
@@ -49,23 +45,23 @@ export default async function Blog({ params }) {
                   <a href={p.url} target="_blank" rel="noopener noreferrer"><cite>{p.title}</cite></a>. Medium.
                 </p>
                 {p.excerpt && <p className="bib-abs">{stripTags(p.excerpt)}</p>}
-                {p.tags?.length > 0 && <ul className="kw-list">{p.tags.slice(0, 4).map((t) => <li key={t}>{t}</li>)}</ul>}
+                {p.tags?.length > 0 && <ul className="kw-list">{p.tags.slice(0, 4).map((tag) => <li key={tag}>{tag}</li>)}</ul>}
               </div>
             </li>
           ))}
         </ol>
         <p style={{ marginTop: 32 }}>
-          <a href="https://medium.com/@koulodjiric" target="_blank" rel="noopener noreferrer" className="link-arrow">{tr("All articles on Medium", "Tous les articles sur Medium")} ↗</a>
+          <a href="https://medium.com/@koulodjiric" target="_blank" rel="noopener noreferrer" className="link-arrow">{t("Tous les articles sur Medium")} ↗</a>
         </p>
       </Section>
 
-      <Section num={2} name={tr("Books & products", "Livres & produits")} id="books">
+      <Section num={2} name={t("Livres & produits")} id="books">
         {products.length ? (
           <div className="bk-grid">
             {products.map((p) => {
               const img = p.pictures?.thumbnail || p.pictures?.cover;
               const free = p.is_free || p.pricing?.type === "free";
-              const price = free ? tr("Free", "Gratuit") : p.pricing?.current_price?.formatted;
+              const price = free ? t("Gratuit") : p.pricing?.current_price?.formatted;
               const was = p.pricing?.price?.formatted;
               const url = p.buy_url || p.url || `https://cykrhzat.mychariow.shop/${p.slug}`;
               return (
@@ -84,20 +80,20 @@ export default async function Blog({ params }) {
                     <p className="sans">
                       {price && <b>{price}</b>} {was && !free && <s className="muted small">{was}</s>}
                     </p>
-                    <a href={url} target="_blank" rel="noopener noreferrer" className="btn btn--sm">{tr("Get it", "L'obtenir")} ↗</a>
+                    <a href={url} target="_blank" rel="noopener noreferrer" className="btn btn--sm">{t("L'obtenir")} ↗</a>
                   </div>
                 </article>
               );
             })}
           </div>
         ) : (
-          <p className="empty">{tr("No products available yet.", "Aucun produit disponible pour le moment.")}</p>
+          <p className="empty">{t("Aucun produit disponible pour le moment.")}</p>
         )}
       </Section>
 
       {past.length > 0 && (
-        <Section num={3} name={tr("Past events", "Événements passés")} id="events">
-          <h2 className="title">{tr("What happened at our events.", "Le bilan de nos événements.")}</h2>
+        <Section num={3} name={t("Événements passés")} id="events">
+          <h2 className="title">{t("Le bilan de nos événements.")}</h2>
           <div>
             {past.map((e) => (
               <details key={e.id} className="qa">
@@ -106,7 +102,7 @@ export default async function Blog({ params }) {
                     {e.title}
                     <span className="muted small sans" style={{ display: "block", marginTop: 4 }}>
                       {e.startsAt && new Date(e.startsAt).toLocaleDateString(dateLocale(lang), { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Porto-Novo" })}
-                      {e.registrantsCount ? ` · ${e.registrantsCount} ${tr("participants", "participants")}` : ""}
+                      {e.registrantsCount ? ` · ${e.registrantsCount} ${t("participants")}` : ""}
                     </span>
                   </span>
                 </summary>
@@ -116,7 +112,7 @@ export default async function Blog({ params }) {
                   ) : (
                     <p>{e.subtitle || e.description}</p>
                   )}
-                  <p className="small muted">{tr("Presented by", "Présenté par")} {e.speaker?.name || "DTech-Africa"}</p>
+                  <p className="small muted">{t("Présenté par")} {e.speaker?.name || "DTech-Africa"}</p>
                 </div>
               </details>
             ))}
