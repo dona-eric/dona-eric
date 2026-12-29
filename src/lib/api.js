@@ -1,8 +1,10 @@
 // Client for the Express API in server/ (deployed separately, on Render by default).
 export const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL || "https://donerick.onrender.com/api").replace(/\/$/, "");
 
-const isFr = () => typeof document !== "undefined" && document.documentElement.lang === "fr";
-const msg = (en, fr) => (isFr() ? fr : en);
+import { translate } from "@/lib/i18n";
+
+// Error messages follow the page language (<html lang>).
+const t = (text, vars) => translate(typeof document !== "undefined" ? document.documentElement.lang : "en", text, vars);
 
 /** Browser-side request with localised errors. Throws an Error carrying `code` and `status`. */
 export async function request(endpoint, method = "GET", data = null, extraHeaders = {}) {
@@ -22,14 +24,14 @@ export async function request(endpoint, method = "GET", data = null, extraHeader
   }
   if (res.status === 429) {
     throw Object.assign(
-      new Error(body?.error || msg("Too many attempts. Please wait a few minutes.", "Trop de tentatives. Patientez quelques minutes.")),
+      new Error(body?.error || t("Trop de tentatives. Patientez quelques minutes.")),
       { code: body?.code || "TOO_MANY_REQUESTS", status: 429 }
     );
   }
   throw Object.assign(
     new Error(
       body?.error || body?.message || body?.detail ||
-        msg(`Server error (${res.status}). Please try again later.`, `Erreur serveur (${res.status}). Réessayez plus tard.`)
+        t("Erreur serveur ({status}). Réessayez plus tard.", { status: res.status })
     ),
     { code: body?.code, status: res.status }
   );

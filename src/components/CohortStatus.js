@@ -22,7 +22,7 @@ export function useRegistrationOpen() {
 
 /** Countdown to the pre-registration deadline, then a "closed" notice. Also shows the live sign-up count. */
 export default function CohortStatus() {
-  const { lang, tr } = useLang();
+  const { lang, t } = useLang();
   const now = useNow();
   const [count, setCount] = useState(0);
 
@@ -34,31 +34,30 @@ export default function CohortStatus() {
   if (now === null) return <div className="ac-status" aria-hidden="true" />;
 
   const open = now < DEADLINE;
-  const t = left(DEADLINE - now);
+  const rest = left(DEADLINE - now);
 
   return (
     <div className="ac-status" aria-live="polite">
       {open ? (
         <>
-          <p className="label">{tr("Pre-registration closes in", "Fermeture des pré-inscriptions dans")}</p>
+          <p className="label">{t("Fermeture des pré-inscriptions dans")}</p>
           <p className="ac-clock num">
-            {[[t.d, tr("d", "j")], [t.h, "h"], [t.m, "min"], [t.s, "s"]].map(([v, u]) => (
+            {[[rest.d, t("j")], [rest.h, "h"], [rest.m, "min"], [rest.s, "s"]].map(([v, u]) => (
               <span key={u}><b>{String(v).padStart(2, "0")}</b>{u}</span>
             ))}
           </p>
         </>
       ) : (
         <>
-          <p className="label label--red">{tr("Pre-registration closed", "Pré-inscriptions closes")}</p>
+          <p className="label label--red">{t("Pré-inscriptions closes")}</p>
           <p className="small" style={{ margin: "6px 0 0" }}>
-            {tr(`Closed on ${fmt(COHORT_DATES.deadline)}. The cohort starts on ${fmt(COHORT_DATES.start)}.`,
-              `Closes le ${fmt(COHORT_DATES.deadline)}. La cohorte démarre le ${fmt(COHORT_DATES.start)}.`)}
+            {t("Closes le {deadline}. La cohorte démarre le {start}.", { deadline: fmt(COHORT_DATES.deadline), start: fmt(COHORT_DATES.start) })}
           </p>
         </>
       )}
       {count > 0 && (
         <p className="small muted" style={{ margin: "8px 0 0" }}>
-          n = <span className="num">{count}</span> {tr("pre-registered", "pré-inscrits")}
+          n = <span className="num">{count}</span> {t("pré-inscrits")}
         </p>
       )}
     </div>

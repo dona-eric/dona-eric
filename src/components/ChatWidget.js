@@ -1,16 +1,14 @@
 "use client";
 
+import { msg } from "@/lib/i18n";
 import { useEffect, useRef, useState } from "react";
 import { request } from "@/lib/api";
 import { useLang } from "./LangProvider";
 
-const GREETING = {
-  en: "Hi! I'm Dona's AI assistant. Ask me anything about his background, projects or skills.",
-  fr: "Bonjour ! Je suis l'assistant IA de Dona. Posez-moi une question sur son parcours, ses projets ou ses compétences.",
-};
+const GREETING = msg("Bonjour ! Je suis l'assistant IA de Dona. Posez-moi une question sur son parcours, ses projets ou ses compétences.");
 
 export default function ChatWidget() {
-  const { tr, tx } = useLang();
+  const { t, tx } = useLang();
   const [open, setOpen] = useState(false);
   // The greeting follows the page language until the conversation starts.
   const [messages, setMessages] = useState([{ role: "assistant", greeting: true, content: "" }]);
@@ -42,9 +40,9 @@ export default function ChatWidget() {
     try {
       const history = messages.map((m) => ({ role: m.role, content: m.greeting ? tx(GREETING) : m.content }));
       const data = await request("chat", "POST", { message: text, history });
-      setMessages([...next, { role: "assistant", content: data.reply || tr("No answer available.", "Aucune réponse disponible.") }]);
+      setMessages([...next, { role: "assistant", content: data.reply || t("Aucune réponse disponible.") }]);
     } catch {
-      setMessages([...next, { role: "assistant", content: tr("Sorry, a connection error occurred. Please try again.", "Désolé, une erreur de connexion est survenue. Veuillez réessayer.") }]);
+      setMessages([...next, { role: "assistant", content: t("Désolé, une erreur de connexion est survenue. Veuillez réessayer.") }]);
     } finally {
       setLoading(false);
     }
@@ -53,10 +51,10 @@ export default function ChatWidget() {
   return (
     <>
       {open && (
-        <div className="chat-panel" role="dialog" aria-label={tr("Ask the author", "Demandez à l'auteur")}>
+        <div className="chat-panel" role="dialog" aria-label={t("Demandez à l'auteur")}>
           <div className="chat-top">
-            <b>{tr("Ask the author", "Demandez à l'auteur")}</b>
-            <span className="label">{tr("AI assistant", "Assistant IA")}</span>
+            <b>{t("Demandez à l'auteur")}</b>
+            <span className="label">{t("Assistant IA")}</span>
           </div>
           <div className="chat-log" aria-live="polite">
             {messages.map((m, i) => (
@@ -72,12 +70,12 @@ export default function ChatWidget() {
               ref={inputRef}
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder={tr("Your question…", "Votre question…")}
-              aria-label={tr("Your question", "Votre question")}
+              placeholder={t("Votre question…")}
+              aria-label={t("Votre question")}
               maxLength={800}
             />
             <button type="submit" className="btn btn--ink btn--sm" disabled={loading || !input.trim()}>
-              {tr("Send", "Envoyer")}
+              {t("Envoyer")}
             </button>
           </form>
         </div>
@@ -90,7 +88,7 @@ export default function ChatWidget() {
             <path d="M2 3h12v8H6l-3 3v-3H2z" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
           )}
         </svg>
-        {open ? tr("Close", "Fermer") : tr("Ask a question", "Poser une question")}
+        {open ? t("Fermer") : t("Poser une question")}
       </button>
     </>
   );

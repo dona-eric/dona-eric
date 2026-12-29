@@ -1,11 +1,12 @@
+import { msg } from "@/lib/i18n";
 // Skill families (Home §3, Methods page). Localised fields are { en, fr }.
 export const SKILL_FAMILIES = [
   {
     id: "stats",
-    title: { en: "Statistics & data", fr: "Statistique & data" },
+    title: msg("Statistique & data"),
     skills: [
-      { en: "Statistical modelling", fr: "Modélisation statistique" },
-      { en: "Inference · testing · A/B testing", fr: "Inférence · tests · A/B testing" },
+      msg("Modélisation statistique"),
+      msg("Inférence · tests · A/B testing"),
       "R · Python · Pandas",
       "SQL · PostgreSQL",
       "Plotly · Streamlit · Spark",
@@ -14,7 +15,7 @@ export const SKILL_FAMILIES = [
   {
     id: "ml",
     title: "ML & deep learning",
-    skills: ["Scikit-Learn · XGBoost", "PyTorch", "TensorFlow / Keras", { en: "Time series", fr: "Séries temporelles" }, "Computer vision (YOLO, SAM)"],
+    skills: ["Scikit-Learn · XGBoost", "PyTorch", "TensorFlow / Keras", msg("Séries temporelles"), "Computer vision (YOLO, SAM)"],
   },
   {
     id: "llm",

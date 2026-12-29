@@ -1,21 +1,46 @@
 // Two locales. English lives at the root (/projects), French under /fr (/fr/projects).
 // The proxy rewrites unprefixed URLs to /en/... internally, so pages always receive `lang`.
+import EN from "@/i18n/en.json";
+
 export const LOCALES = ["en", "fr"];
 export const DEFAULT_LOCALE = "en";
 
 export const hasLocale = (value) => LOCALES.includes(value);
 
-/** Translation helpers bound to one language.
- *  tr("English", "Français") for inline copy, tx({ en, fr }) for data values. */
+// French is the source language: write copy in French only, then run `npm run translate`
+// to fill src/i18n/en.json (French text -> English) with any missing translations.
+//   t("Mon texte")                        in components
+//   t("Les {count} projets", { count })   with placeholders
+//   t("À venir", { context: "date" })     same French, different English depending on where it is
+//   msg("Mon texte")                      in data files, rendered later with tx(value)
+// A missing translation falls back to the French text, so nothing breaks.
+
+/** Dictionary key of a French text, with its optional context. */
+export const msgKey = (text, context) => (context ? `${text} [${context}]` : text);
+
+/** Marks French copy in data files. Render it with tx(value). */
+export const msg = (text, context) => (context ? { fr: text, context } : { fr: text });
+
+const fill = (text, vars) =>
+  vars ? text.replace(/\{(\w+)\}/g, (m, name) => (name in vars ? String(vars[name]) : m)) : text;
+
+/** `text` (French) in `lang`, placeholders filled from `vars`. */
+export function translate(lang, text, vars) {
+  if (text == null) return "";
+  const base = lang === "fr" ? text : (EN[msgKey(text, vars?.context)] ?? text);
+  return fill(base, vars);
+}
+
+/** Translation helpers bound to one language: t("Texte", vars?) and tx(value) for data values. */
 export function makeT(lang) {
-  const fr = lang === "fr";
-  const tr = (en, frText) => (fr && frText !== undefined ? frText : en);
+  const t = (text, vars) => translate(lang, text, vars);
   const tx = (value) => {
     if (value == null) return "";
-    if (typeof value !== "object") return value;
-    return value[lang] ?? value.en ?? value.fr ?? "";
+    if (typeof value !== "object") return value; // plain strings (names, URLs…) are not translated
+    if (lang !== "fr" && value.en) return value.en; // explicit override
+    return value.fr != null ? translate(lang, value.fr, value.context && { context: value.context }) : "";
   };
-  return { lang, tr, tx };
+  return { lang, t, tx };
 }
 
 /** Public URL of `path` ("/projects") in `lang`. */
